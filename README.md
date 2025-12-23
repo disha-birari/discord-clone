@@ -12,6 +12,7 @@ A Discord-style gamer chat web application built with Next.js 16, React 19, Tail
   - **Finding people to play with:** Smart party finder (filter by game, rank, language, region, mic/no mic), scheduled sessions with RSVPs, reminders, and local time zone display, plus post-match positive teammate ratings.
   - **Competing:** Tournaments with team sign-ups, automatic single-elimination brackets, and results tables; weekly community leaderboards (wins, activity, challenges); and quests & profile badges.
   - **Streaming & content:** Twitch/YouTube embeds with Live Now follower alerts (`/api/live`), watch parties with side-by-side chat, polls, and fun-point predictions (no cash value), plus a Clips wall with Clip of the Week voting.
+  - **Game tools:** Gamer profiles (favourite games, ranks, setup, Steam account link), live Minecraft server status & player count (`/api/mc-status`), and pinned community guides (builds, maps, strategies).
   - **Dice:** Roll dice in chat with `/roll`.
 - **Local persistence:** Data is stored in `data.json` in the project root (delete `data.json` to reset).
 
