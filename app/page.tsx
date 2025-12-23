@@ -3,6 +3,7 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { Compete, getPlayerBadges } from "@/components/Compete";
 import { getPlayerTagCounts, Parties, Sessions } from "@/components/Gamer";
+import { GameTools } from "@/components/GameTools";
 import { Clips, Streams } from "@/components/Streaming";
 import type { State } from "@/lib/store";
 
@@ -192,7 +193,7 @@ export default function Home() {
             className="w-24 rounded bg-[#3a2a1c] px-2 py-1 text-sm font-normal sm:w-40" />
         </header>
         <div className="flex flex-wrap gap-2 p-2">
-          {["Chat", "Streams", "Clips", "Party up", "Sessions", "Compete"].map((t) => (
+          {["Chat", "Streams", "Clips", "Party up", "Sessions", "Compete", "Game tools"].map((t) => (
             <button key={t} aria-pressed={tab === t}
               className={`rounded px-3 py-1 text-sm ${tab === t ? "bg-[#54402c] font-semibold text-white" : "text-[#c9c2b5] hover:bg-[#4a4a4a]"}`}
               onClick={() => setTab(t)}>{t}</button>
@@ -225,6 +226,7 @@ export default function Home() {
         {state && tab === "Party up" && <Parties key={serverId} state={state} serverId={serverId} user={user} send={send} />}
         {state && tab === "Sessions" && <Sessions key={serverId} state={state} serverId={serverId} user={user} send={send} />}
         {state && tab === "Compete" && <Compete key={serverId} state={state} serverId={serverId} user={user} send={send} />}
+        {state && tab === "Game tools" && <GameTools key={serverId} state={state} serverId={serverId} user={user} send={send} />}
         {tab === "Chat" && (<>
         <div className="flex-1 overflow-y-auto py-3">
           {!query && (
@@ -288,8 +290,14 @@ export default function Home() {
               {g.names.map((n) => {
                 const tags = getPlayerTagCounts(state?.ratings, n);
                 const badges = getPlayerBadges(state, n);
+                const prof = (state?.profiles ?? {})[n];
                 const top = tags[0];
-                const tooltip = [...badges, ...tags.map(([t, c]) => `${t} (${c})`)].join(" · ");
+                const tooltip = [
+                  prof?.games ? `Games: ${prof.games}` : "",
+                  prof?.ranks ? `Ranks: ${prof.ranks}` : "",
+                  ...badges,
+                  ...tags.map(([t, c]) => `${t} (${c})`),
+                ].filter(Boolean).join(" · ");
                 return (
                   <div key={n} title={tooltip || undefined}
                     className={`mb-2 flex items-center gap-2 ${g.title === "Offline" ? "opacity-40" : ""}`}>
@@ -298,6 +306,7 @@ export default function Home() {
                       <p className="truncate">{n} · Lv {level(n)}</p>
                       {badges.length > 0 && <p className="truncate text-[11px] text-[#ffe14d]">{badges.join(" ")}</p>}
                       {top && <p className="truncate text-[11px] text-[#7be3a6]">★ {top[0]} ({top[1]})</p>}
+                      {prof?.games && <p className="truncate text-[11px] text-[#c9c2b5]">{prof.games}</p>}
                     </div>
                   </div>
                 );

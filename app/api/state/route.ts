@@ -176,6 +176,46 @@ export async function POST(req: Request) {
   } else if (body.type === "profile") {
     const author = clean(body.author, 32);
     if (!author) return fail("Profile not saved");
+    state.profiles = state.profiles ?? {};
+    state.profiles[author] = {
+      games: clean(body.games, 120) || undefined,
+      ranks: clean(body.ranks, 120) || undefined,
+      setup: clean(body.setup, 160) || undefined,
+      steamUrl: clean(body.steamUrl, 200) || undefined,
+    };
+  } else if (body.type === "setMcServer") {
+    const s = state.servers.find((x) => x.id === body.serverId);
+    if (!s) return fail("Server not found");
+    s.mcServer = clean(body.mcServer, 120) || undefined;
+  } else if (body.type === "guide") {
+    const title = clean(body.title, 80);
+    const content = clean(body.content, 2000);
+    const author = clean(body.author, 32);
+    const category = body.category as "Build" | "Map" | "Strategy";
+    if (!title || !content || !author || !["Build", "Map", "Strategy"].includes(category) || !state.servers.some((s) => s.id === body.serverId)) {
+      return fail("Guide not saved");
+    }
+    state.guides = state.guides ?? [];
+    state.guides.push({
+      id,
+      serverId: body.serverId,
+      category,
+      title,
+      content,
+      pinned: Boolean(body.pinned),
+      author,
+      at: Date.now(),
+    });
+  } else if (body.type === "pinGuide") {
+    const g = (state.guides ?? []).find((x) => x.id === body.id);
+    if (!g) return fail("Guide not found");
+    g.pinned = !g.pinned;
+  } else if (body.type === "deleteGuide") {
+    const author = clean(body.author, 32);
+    state.guides = (state.guides ?? []).filter((x) => !(x.id === body.id && x.author === author));
+  } else if (body.type === "profile") {
+    const author = clean(body.author, 32);
+    if (!author) return fail("Profile not saved");
     const rawSteam = clean(body.steamUrl, 200);
     const steamUrl = rawSteam
       ? rawSteam.startsWith("http://") || rawSteam.startsWith("https://")
