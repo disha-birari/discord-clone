@@ -3,10 +3,136 @@ import path from "node:path";
 
 export type Message = { id: string; channelId: string; author: string; text: string; at: number; edited?: boolean; reactions?: Record<string, string[]> };
 export type Channel = { id: string; serverId: string; name: string };
-export type Server = { id: string; name: string; game?: string };
-export type Stream = { id: string; serverId: string; name: string; kind: "twitch" | "youtube" | "ytchannel"; ref: string };
-export type Party = { id: string; serverId: string; title: string; slots: number; players: string[] };
-export type State = { servers: Server[]; channels: Channel[]; messages: Message[]; streams: Stream[]; parties: Party[] };
+export type Server = { id: string; name: string; game?: string; mcServer?: string };
+export type Stream = {
+  id: string;
+  serverId: string;
+  name: string;
+  kind: "twitch" | "youtube" | "ytchannel";
+  ref: string;
+  followers?: string[];
+  isLive?: boolean;
+};
+export type StreamPoll = {
+  id: string;
+  streamId: string;
+  serverId: string;
+  question: string;
+  options: { text: string; votes: string[] }[];
+  author: string;
+  closed?: boolean;
+};
+export type Prediction = {
+  id: string;
+  streamId: string;
+  serverId: string;
+  question: string;
+  options: [string, string];
+  bets: { user: string; option: 0 | 1; amount: number }[];
+  winner?: 0 | 1;
+  author: string;
+};
+export type Clip = {
+  id: string;
+  serverId: string;
+  title: string;
+  url: string;
+  game?: string;
+  author: string;
+  votes: string[];
+  at: number;
+};
+export type Party = {
+  id: string;
+  serverId: string;
+  title: string;
+  slots: number;
+  players: string[];
+  host?: string;
+  game?: string;
+  rank?: string;
+  language?: string;
+  region?: string;
+  mic?: boolean;
+  ended?: boolean;
+};
+export type TournamentMatch = {
+  id: string;
+  round: number;
+  slot: number;
+  teamA?: string;
+  teamB?: string;
+  winner?: string;
+  at?: number;
+};
+export type TournamentTeam = {
+  name: string;
+  captain: string;
+  members: string[];
+};
+export type Tournament = {
+  id: string;
+  serverId: string;
+  name: string;
+  game?: string;
+  maxTeams: number;
+  teams: TournamentTeam[];
+  status: "signup" | "active" | "completed";
+  matches: TournamentMatch[];
+  champion?: string;
+  createdBy: string;
+  createdAt: number;
+};
+export type Session = {
+  id: string;
+  serverId: string;
+  title: string;
+  game?: string;
+  startsAt: number;
+  author: string;
+  rsvps: { going: string[]; maybe: string[]; declined: string[] };
+  reminders: string[];
+};
+export type Rating = {
+  id: string;
+  from: string;
+  to: string;
+  partyId?: string;
+  tags: string[];
+  at: number;
+};
+export type GamerProfile = {
+  games?: string;
+  ranks?: string;
+  setup?: string;
+  steamUrl?: string;
+};
+export type Guide = {
+  id: string;
+  serverId: string;
+  category: "Build" | "Map" | "Strategy";
+  title: string;
+  content: string;
+  pinned?: boolean;
+  author: string;
+  at: number;
+};
+export type State = {
+  servers: Server[];
+  channels: Channel[];
+  messages: Message[];
+  streams: Stream[];
+  parties: Party[];
+  sessions: Session[];
+  ratings: Rating[];
+  tournaments: Tournament[];
+  polls: StreamPoll[];
+  predictions: Prediction[];
+  clips: Clip[];
+  points: Record<string, number>;
+  profiles: Record<string, GamerProfile>;
+  guides: Guide[];
+};
 
 const FILE = path.join(process.cwd(), "data.json");
 
@@ -16,6 +142,15 @@ const seed = (): State => ({
   messages: [],
   streams: [],
   parties: [],
+  sessions: [],
+  ratings: [],
+  tournaments: [],
+  polls: [],
+  predictions: [],
+  clips: [],
+  points: {},
+  profiles: {},
+  guides: [],
 });
 
 export function read(): State {

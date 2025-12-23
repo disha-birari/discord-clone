@@ -1,7 +1,9 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
-import { Parties, Streams } from "@/components/Gamer";
+import { Compete, getPlayerBadges } from "@/components/Compete";
+import { getPlayerTagCounts, Parties, Sessions } from "@/components/Gamer";
+import { Clips, Streams } from "@/components/Streaming";
 import type { State } from "@/lib/store";
 
 const field = "w-full rounded-md bg-[#1b1b1b] px-3 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-indigo-400";
@@ -41,6 +43,9 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const [showMembers, setShowMembers] = useState(true);
   const [tab, setTab] = useState("Chat");
+  const [dismissedReminders, setDismissedReminders] = useState<string[]>([]);
+  const [dismissedLive, setDismissedLive] = useState<string[]>([]);
+  const [now, setNow] = useState(() => Date.now());
   const end = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
@@ -57,7 +62,7 @@ export default function Home() {
   useEffect(() => {
     try { setUser(localStorage.getItem("user") ?? ""); } catch {}
     load();
-    const timer = setInterval(load, 1500);
+    const timer = setInterval(() => { load(); setNow(Date.now()); }, 1500);
     return () => clearInterval(timer);
   }, [load]);
 
@@ -166,6 +171,11 @@ export default function Home() {
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-white">{user}</p>
             <p className="text-xs text-[#23a55a]">Level {level(user)}</p>
+            {getPlayerBadges(state, user).length > 0 && (
+              <p className="truncate text-[11px] text-[#ffe14d]" title={getPlayerBadges(state, user).join(" · ")}>
+                {getPlayerBadges(state, user).join(" ")}
+              </p>
+            )}
           </div>
           <button className="text-xs text-[#c9c2b5] hover:text-white" onClick={() => {
             try { localStorage.removeItem("user"); } catch {}
@@ -181,13 +191,40 @@ export default function Home() {
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" aria-label="Search messages"
             className="w-24 rounded bg-[#3a2a1c] px-2 py-1 text-sm font-normal sm:w-40" />
         </header>
-        <div className="flex gap-2 p-2">
-          {["Chat", "Streams", "Party up"].map((t) => (
-            <button key={t} aria-pressed={tab === t} className="px-3 py-1" onClick={() => setTab(t)}>{t}</button>
+        <div className="flex flex-wrap gap-2 p-2">
+          {["Chat", "Streams", "Clips", "Party up", "Sessions", "Compete"].map((t) => (
+            <button key={t} aria-pressed={tab === t}
+              className={`rounded px-3 py-1 text-sm ${tab === t ? "bg-[#54402c] font-semibold text-white" : "text-[#c9c2b5] hover:bg-[#4a4a4a]"}`}
+              onClick={() => setTab(t)}>{t}</button>
           ))}
         </div>
+        {(state?.streams ?? [])
+          .filter((s) => s.isLive && (s.followers ?? []).includes(user) && !dismissedLive.includes(s.id))
+          .map((s) => (
+            <div key={s.id} className="mx-2 mb-1 flex items-center gap-2 rounded bg-red-600/25 px-3 py-1.5 text-sm text-white ring-1 ring-red-500">
+              <span className="flex-1 truncate">
+                🔴 <strong>{s.name}</strong> is LIVE now!
+              </span>
+              <button className="text-xs font-semibold text-[#ffe14d] hover:underline" onClick={() => { openServer(s.serverId); setTab("Streams"); }}>Watch</button>
+              <button className="text-xs text-[#c9c2b5] hover:text-white" onClick={() => setDismissedLive((prev) => [...prev, s.id])}>Dismiss</button>
+            </div>
+          ))}
+        {(state?.sessions ?? [])
+          .filter((s) => s.reminders.includes(user) && !dismissedReminders.includes(s.id) && s.startsAt - now <= 1800000 && s.startsAt - now >= -900000)
+          .map((s) => (
+            <div key={s.id} className="mx-2 mb-1 flex items-center gap-2 rounded bg-[#4c8c2b]/25 px-3 py-1.5 text-sm text-white ring-1 ring-[#4c8c2b]">
+              <span className="flex-1 truncate">
+                🔔 Reminder: <strong>{s.title}</strong> ({new Date(s.startsAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })})
+              </span>
+              <button className="text-xs text-[#ffe14d] hover:underline" onClick={() => setTab("Sessions")}>View</button>
+              <button className="text-xs text-[#c9c2b5] hover:text-white" onClick={() => setDismissedReminders((prev) => [...prev, s.id])}>Dismiss</button>
+            </div>
+          ))}
         {state && tab === "Streams" && <Streams key={serverId} state={state} serverId={serverId} user={user} send={send} />}
+        {state && tab === "Clips" && <Clips key={serverId} state={state} serverId={serverId} user={user} send={send} />}
         {state && tab === "Party up" && <Parties key={serverId} state={state} serverId={serverId} user={user} send={send} />}
+        {state && tab === "Sessions" && <Sessions key={serverId} state={state} serverId={serverId} user={user} send={send} />}
+        {state && tab === "Compete" && <Compete key={serverId} state={state} serverId={serverId} user={user} send={send} />}
         {tab === "Chat" && (<>
         <div className="flex-1 overflow-y-auto py-3">
           {!query && (
@@ -248,11 +285,23 @@ export default function Home() {
           {[{ title: "Online", names: online }, { title: "Offline", names: offline }].map((g) => (
             <div key={g.title} className="mb-4">
               <p className="mb-2 text-xs font-semibold text-[#c9c2b5]">{g.title}, {g.names.length}</p>
-              {g.names.map((n) => (
-                <div key={n} className={`mb-2 flex items-center gap-2 ${g.title === "Offline" ? "opacity-40" : ""}`}>
-                  <Avatar name={n} /><span className="truncate">{n} · Lv {level(n)}</span>
-                </div>
-              ))}
+              {g.names.map((n) => {
+                const tags = getPlayerTagCounts(state?.ratings, n);
+                const badges = getPlayerBadges(state, n);
+                const top = tags[0];
+                const tooltip = [...badges, ...tags.map(([t, c]) => `${t} (${c})`)].join(" · ");
+                return (
+                  <div key={n} title={tooltip || undefined}
+                    className={`mb-2 flex items-center gap-2 ${g.title === "Offline" ? "opacity-40" : ""}`}>
+                    <Avatar name={n} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate">{n} · Lv {level(n)}</p>
+                      {badges.length > 0 && <p className="truncate text-[11px] text-[#ffe14d]">{badges.join(" ")}</p>}
+                      {top && <p className="truncate text-[11px] text-[#7be3a6]">★ {top[0]} ({top[1]})</p>}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           ))}
         </aside>

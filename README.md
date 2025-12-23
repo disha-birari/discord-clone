@@ -9,8 +9,9 @@ A Discord-style gamer chat web application built with Next.js 16, React 19, Tail
 - **Messaging:** Send, edit (`Enter` to save, `Esc` to cancel), and delete messages with grouped messages, avatars, emoji reactions, and message search.
 - **Presence & levels:** Online/offline member list and user levels that increase as you send messages.
 - **Gamer features:**
-  - **Streams:** Embed Twitch channel links, YouTube live/video links, or `youtube.com/channel/UC...` links.
-  - **Party up:** Start a party with 2 to 20 slots that other users can join or leave.
+  - **Finding people to play with:** Smart party finder (filter by game, rank, language, region, mic/no mic), scheduled sessions with RSVPs, reminders, and local time zone display, plus post-match positive teammate ratings.
+  - **Competing:** Tournaments with team sign-ups, automatic single-elimination brackets, and results tables; weekly community leaderboards (wins, activity, challenges); and quests & profile badges.
+  - **Streaming & content:** Twitch/YouTube embeds with Live Now follower alerts (`/api/live`), watch parties with side-by-side chat, polls, and fun-point predictions (no cash value), plus a Clips wall with Clip of the Week voting.
   - **Dice:** Roll dice in chat with `/roll`.
 - **Local persistence:** Data is stored in `data.json` in the project root (delete `data.json` to reset).
 
