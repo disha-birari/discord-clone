@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-export type Message = { id: string; channelId: string; author: string; text: string; at: number };
+export type Message = { id: string; channelId: string; author: string; text: string; at: number; edited?: boolean; reactions?: Record<string, string[]> };
 export type Channel = { id: string; serverId: string; name: string };
 export type Server = { id: string; name: string };
 export type State = { servers: Server[]; channels: Channel[]; messages: Message[] };

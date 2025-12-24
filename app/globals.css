@@ -129,3 +129,16 @@ body,
     @apply bg-background text-foreground;
   }
 }
+
+/* Blocky game-style theme */
+main { font-size: 18px; image-rendering: pixelated; }
+main * { border-radius: 0 !important; }
+main nav { border-top: 14px solid #5d9c3a; }
+main button {
+  background-color: #7a7a7a; color: #fff; text-shadow: 2px 2px #222;
+  border: 3px solid; border-color: #b8b8b8 #3f3f3f #3f3f3f #b8b8b8;
+}
+main button:hover { background-color: #5d9c3a; }
+main button:active, main button[aria-pressed="true"] { border-color: #3f3f3f #b8b8b8 #b8b8b8 #3f3f3f; background-color: #4c8c2b; }
+main button:disabled { opacity: 0.5; }
+main input { border: 3px solid; border-color: #111 #8b8b8b #8b8b8b #111; }

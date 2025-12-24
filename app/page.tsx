@@ -1,9 +1,21 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { Parties, Streams } from "@/components/Gamer";
 import type { State } from "@/lib/store";
 
-const field = "w-full rounded-md bg-[#383a40] px-3 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-indigo-400";
+const field = "w-full rounded-md bg-[#1b1b1b] px-3 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-indigo-400";
+
+const colors = ["#4c8c2b", "#3ba55d", "#d83c7d", "#c77c0e", "#0e8f9e"];
+
+function Avatar({ name }: { name: string }) {
+  const color = colors[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % colors.length];
+  return (
+    <span style={{ background: color }} className="flex size-10 shrink-0 items-center justify-center rounded-full font-semibold uppercase text-white">
+      {name[0]}
+    </span>
+  );
+}
 
 function Adder({ label, onAdd }: { label: string; onAdd: (v: string) => Promise<boolean> }) {
   const [value, setValue] = useState("");
@@ -19,16 +31,21 @@ function Adder({ label, onAdd }: { label: string; onAdd: (v: string) => Promise<
 }
 
 export default function Home() {
-  const [state, setState] = useState<State | null>(null);
+  const [state, setState] = useState<(State & { online?: string[] }) | null>(null);
   const [user, setUser] = useState("");
   const [serverId, setServerId] = useState("home");
   const [channelId, setChannelId] = useState("general");
   const [error, setError] = useState("");
+  const [editing, setEditing] = useState("");
+  const [draft, setDraft] = useState("");
+  const [query, setQuery] = useState("");
+  const [showMembers, setShowMembers] = useState(true);
+  const [tab, setTab] = useState("Chat");
   const end = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch("/api/state", { cache: "no-store" });
+      const res = await fetch(`/api/state?user=${encodeURIComponent(localStorage.getItem("user") ?? "")}`, { cache: "no-store" });
       if (!res.ok) throw new Error();
       setState(await res.json());
       setError("");
@@ -48,14 +65,14 @@ export default function Home() {
 
   useEffect(() => {
     end.current?.scrollIntoView();
-  }, [messages.length, channelId]);
+  }, [messages.length, channelId, tab]);
 
   async function send(body: object) {
     try {
       const res = await fetch("/api/state", { method: "POST", body: JSON.stringify(body) });
       if (!res.ok) throw new Error();
       const next = await res.json();
-      setState(next);
+      setState((old) => ({ ...next, online: old?.online }));
       return next as State & { createdId: string };
     } catch {
       setError("That didn't save. Try again.");
@@ -70,7 +87,7 @@ export default function Home() {
 
   if (!user) {
     return (
-      <main className="flex h-dvh items-center justify-center bg-[#313338] p-6">
+      <main className="flex h-dvh items-center justify-center bg-[#3b3b3b] p-6">
         <div className="w-full max-w-sm space-y-3 text-white">
           <h1 className="text-2xl font-bold">Choose a display name</h1>
           <Adder label="Type a name, then press Enter" onAdd={async (v) => {
@@ -86,64 +103,160 @@ export default function Home() {
 
   const channels = state?.channels.filter((c) => c.serverId === serverId) ?? [];
   const channel = channels.find((c) => c.id === channelId);
+  const online = state?.online ?? [];
+  const offline = [...new Set(state?.messages.map((m) => m.author))].filter((n) => !online.includes(n));
+  const shown = messages.filter((m) => `${m.author} ${m.text}`.toLowerCase().includes(query.toLowerCase()));
+
+  const level = (n: string) => 1 + Math.floor(Math.sqrt(state?.messages.filter((m) => m.author === n).length ?? 0));
+
+  async function saveEdit(e: FormEvent) {
+    e.preventDefault();
+    if (await send({ type: "edit", id: editing, author: user, text: draft })) setEditing("");
+  }
 
   return (
-    <main className="flex h-dvh bg-[#313338] text-gray-200">
-      <nav className="flex w-16 shrink-0 flex-col items-center gap-2 overflow-y-auto bg-[#1e1f22] py-3">
+    <main className="flex h-dvh bg-[#3b3b3b] text-[15px] text-[#dbdee1]">
+      <nav className="flex w-[72px] shrink-0 flex-col items-center gap-2 overflow-y-auto bg-[#3a2a1c] py-3">
         {state?.servers.map((s) => (
-          <button key={s.id} title={s.name} onClick={() => openServer(s.id)}
-            className={`size-12 shrink-0 font-semibold uppercase ${s.id === serverId ? "rounded-2xl bg-indigo-500 text-white" : "rounded-full bg-[#313338]"}`}>
-            {s.name.slice(0, 2)}
-          </button>
+          <div key={s.id} className="relative flex w-full justify-center">
+            <span className={`absolute left-0 top-2 h-8 w-1 rounded-r bg-white ${s.id === serverId ? "" : "hidden"}`} />
+            <button title={s.name} onClick={() => openServer(s.id)}
+              className={`size-12 font-semibold uppercase transition-all hover:rounded-2xl hover:bg-[#4c8c2b] ${s.id === serverId ? "rounded-2xl bg-[#4c8c2b] text-white" : "rounded-3xl bg-[#3b3b3b]"}`}>
+              {s.name.slice(0, 2)}
+            </button>
+          </div>
         ))}
-        <button title="Add server" className="size-12 shrink-0 rounded-full bg-[#313338] text-2xl text-green-400"
+        <button title="Create a community" className="size-12 shrink-0 rounded-3xl bg-[#3b3b3b] text-2xl text-[#23a55a] hover:rounded-2xl hover:bg-[#23a55a] hover:text-white"
           onClick={async () => {
-            const name = window.prompt("Server name");
+            const name = window.prompt("Community name");
             if (!name?.trim()) return;
-            const next = await send({ type: "server", name });
+            const next = await send({ type: "server", name, game: window.prompt("Which game is this community for?") ?? "" });
             if (next) openServer(next.createdId, next);
           }}>+</button>
       </nav>
 
-      <aside className="flex w-32 shrink-0 flex-col gap-2 bg-[#2b2d31] p-2 sm:w-56">
-        <h2 className="truncate px-1 font-bold text-white">{state?.servers.find((s) => s.id === serverId)?.name}</h2>
-        <div className="flex-1 overflow-y-auto">
+      <aside className="flex w-40 shrink-0 flex-col bg-[#54402c] sm:w-60">
+        <h2 className="truncate border-b border-black/30 p-3 font-semibold text-white">{state?.servers.find((s) => s.id === serverId)?.name}
+          <span className="block text-sm text-[#ffe14d]">{state?.servers.find((s) => s.id === serverId)?.game}</span></h2>
+        <div className="flex-1 overflow-y-auto p-2">
+          <p className="px-2 pb-1 text-xs font-semibold text-[#c9c2b5]">Text channels</p>
           {channels.map((c) => (
-            <button key={c.id} onClick={() => setChannelId(c.id)}
-              className={`block w-full truncate rounded px-2 py-1 text-left ${c.id === channelId ? "bg-[#404249] text-white" : "text-gray-400 hover:bg-[#35373c]"}`}>
-              # {c.name}
-            </button>
+            <div key={c.id} className={`group flex items-center rounded ${c.id === channelId ? "bg-[#6b6b6b] text-white" : "text-[#c9c2b5] hover:bg-[#5a5a5a]"}`}>
+              <button className="min-w-0 flex-1 truncate px-2 py-1 text-left" onClick={() => { setChannelId(c.id); setQuery(""); }}># {c.name}</button>
+              {channels.length > 1 && (
+                <button title="Delete channel" className="px-2 opacity-0 focus:opacity-100 group-hover:opacity-100"
+                  onClick={async () => {
+                    if (!window.confirm(`Delete #${c.name} and its messages?`)) return;
+                    const next = await send({ type: "deleteChannel", id: c.id });
+                    if (next && c.id === channelId) openServer(serverId, next);
+                  }}>×</button>
+              )}
+            </div>
           ))}
+          <div className="mt-2">
+            <Adder label="+ Create channel" onAdd={async (name) => {
+              const next = await send({ type: "channel", serverId, name });
+              if (next) setChannelId(next.createdId);
+              return !!next;
+            }} />
+          </div>
         </div>
-        <Adder label="New channel" onAdd={async (name) => {
-          const next = await send({ type: "channel", serverId, name });
-          if (next) setChannelId(next.createdId);
-          return !!next;
-        }} />
-        <p className="truncate px-1 text-sm text-gray-400">Signed in as {user}</p>
+        <div className="flex items-center gap-2 bg-[#2d2015] p-2">
+          <Avatar name={user} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold text-white">{user}</p>
+            <p className="text-xs text-[#23a55a]">Level {level(user)}</p>
+          </div>
+          <button className="text-xs text-[#c9c2b5] hover:text-white" onClick={() => {
+            try { localStorage.removeItem("user"); } catch {}
+            setUser("");
+          }}>Log out</button>
+        </div>
       </aside>
 
       <section className="flex min-w-0 flex-1 flex-col">
-        <header className="border-b border-black/30 p-3 font-semibold text-white"># {channel?.name}</header>
-        <div className="flex-1 space-y-3 overflow-y-auto p-3">
-          {state && messages.length === 0 && <p className="text-gray-400">No messages yet. Say hello.</p>}
-          {messages.map((m) => (
-            <div key={m.id} className="break-words">
-              <span className="font-semibold text-white">{m.author}</span>
-              <span className="ml-2 text-xs text-gray-400">{new Date(m.at).toLocaleString()}</span>
-              {m.author === user && (
-                <button className="ml-2 text-xs text-red-400" onClick={() => send({ type: "delete", id: m.id, author: user })}>Delete</button>
-              )}
-              <p className="whitespace-pre-wrap">{m.text}</p>
-            </div>
+        <header className="flex items-center gap-2 border-b border-black/30 p-2 font-semibold text-white">
+          <span className="min-w-0 flex-1 truncate"># {channel?.name}</span>
+          <button className="text-sm text-[#b5bac1] hover:text-white" onClick={() => setShowMembers(!showMembers)}>Members</button>
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" aria-label="Search messages"
+            className="w-24 rounded bg-[#3a2a1c] px-2 py-1 text-sm font-normal sm:w-40" />
+        </header>
+        <div className="flex gap-2 p-2">
+          {["Chat", "Streams", "Party up"].map((t) => (
+            <button key={t} aria-pressed={tab === t} className="px-3 py-1" onClick={() => setTab(t)}>{t}</button>
           ))}
+        </div>
+        {state && tab === "Streams" && <Streams key={serverId} state={state} serverId={serverId} user={user} send={send} />}
+        {state && tab === "Party up" && <Parties key={serverId} state={state} serverId={serverId} user={user} send={send} />}
+        {tab === "Chat" && (<>
+        <div className="flex-1 overflow-y-auto py-3">
+          {!query && (
+            <div className="px-4 pb-4">
+              <h3 className="text-2xl font-bold text-white">Welcome to #{channel?.name}</h3>
+              <p className="text-sm text-[#c9c2b5]">This is the start of the channel.</p>
+            </div>
+          )}
+          {query && shown.length === 0 && <p className="px-4 text-[#c9c2b5]">No matching messages.</p>}
+          {shown.map((m, i) => {
+            const grouped = shown[i - 1]?.author === m.author && m.at - shown[i - 1].at < 300000;
+            return (
+              <div key={m.id} className={`group relative flex gap-3 px-4 hover:bg-[#454545] ${grouped ? "py-0.5" : "mt-3 py-0.5"}`}>
+                <div className="w-10 shrink-0">{!grouped && <Avatar name={m.author} />}</div>
+                <div className="min-w-0 flex-1 break-words">
+                  {!grouped && (
+                    <p><span className="font-semibold text-white">{m.author}</span>
+                      <span className="ml-2 text-xs text-[#c9c2b5]">{new Date(m.at).toLocaleString()}</span></p>
+                  )}
+                  {editing === m.id ? (
+                    <form onSubmit={saveEdit}>
+                      <input autoFocus className={field} value={draft} onChange={(e) => setDraft(e.target.value)}
+                        onKeyDown={(e) => e.key === "Escape" && setEditing("")} />
+                    </form>
+                  ) : (
+                    <p className="whitespace-pre-wrap">{m.text}{m.edited && <span className="ml-1 text-xs text-[#c9c2b5]">(edited)</span>}</p>
+                  )}
+                  {Object.entries(m.reactions ?? {}).filter(([, u]) => u.length).map(([emoji, u]) => (
+                    <button key={emoji} title={u.join(", ")} onClick={() => send({ type: "react", id: m.id, author: user, emoji })}
+                      className={`mr-1 rounded border px-1.5 text-sm ${u.includes(user) ? "border-[#4c8c2b] bg-[#4c8c2b]/20" : "border-transparent bg-[#54402c]"}`}>
+                      {emoji} {u.length}
+                    </button>
+                  ))}
+                </div>
+                <div className="absolute -top-3 right-4 flex gap-2 rounded border border-black/30 bg-[#54402c] px-2 py-0.5 text-sm opacity-0 focus-within:opacity-100 group-hover:opacity-100">
+                  {["👍", "❤️", "😂"].map((emoji) => (
+                    <button key={emoji} onClick={() => send({ type: "react", id: m.id, author: user, emoji })}>{emoji}</button>
+                  ))}
+                  {m.author === user && (<>
+                    <button onClick={() => { setEditing(m.id); setDraft(m.text); }}>Edit</button>
+                    <button className="text-red-400" onClick={() => send({ type: "delete", id: m.id, author: user })}>Delete</button>
+                  </>)}
+                </div>
+              </div>
+            );
+          })}
           <div ref={end} />
         </div>
-        {error && <p role="alert" className="px-3 text-sm text-red-400">{error}</p>}
-        <div className="p-3">
-          <Adder key={channelId} label="Message" onAdd={async (text) => !!(await send({ type: "message", channelId, author: user, text }))} />
+        {error && <p role="alert" className="px-4 text-sm text-red-400">{error}</p>}
+        <div className="px-4 pb-5">
+          <Adder key={channelId} label={`Message #${channel?.name ?? ""}`} onAdd={async (text) => !!(await send({ type: "message", channelId, author: user, text }))} />
         </div>
+        </>)}
       </section>
+
+      {showMembers && (
+        <aside className="hidden w-60 shrink-0 overflow-y-auto bg-[#54402c] p-3 md:block">
+          {[{ title: "Online", names: online }, { title: "Offline", names: offline }].map((g) => (
+            <div key={g.title} className="mb-4">
+              <p className="mb-2 text-xs font-semibold text-[#c9c2b5]">{g.title}, {g.names.length}</p>
+              {g.names.map((n) => (
+                <div key={n} className={`mb-2 flex items-center gap-2 ${g.title === "Offline" ? "opacity-40" : ""}`}>
+                  <Avatar name={n} /><span className="truncate">{n} · Lv {level(n)}</span>
+                </div>
+              ))}
+            </div>
+          ))}
+        </aside>
+      )}
     </main>
   );
 }
