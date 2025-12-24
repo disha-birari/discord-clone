@@ -61,6 +61,7 @@ export default function Home() {
   const [dismissedLive, setDismissedLive] = useState<string[]>([]);
   const [now, setNow] = useState(() => Date.now());
   const typed = useRef(0);
+  const [replyTo, setReplyTo] = useState("");
   const end = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
@@ -258,13 +259,15 @@ export default function Home() {
           {shown.map((m, i) => {
             const grouped = shown[i - 1]?.author === m.author && m.at - shown[i - 1].at < 300000;
             return (
-              <div key={m.id} className={`group relative flex gap-3 px-4 hover:bg-[#191c29] ${grouped ? "py-0.5" : "mt-3 py-0.5"}`}>
+              <div key={m.id} className={`${m.text.toLowerCase().split(/[^\w@]+/).includes(`@${user.toLowerCase()}`) ? "mention" : ""} group relative flex gap-3 px-4 hover:bg-[#191c29] ${grouped ? "py-0.5" : "mt-3 py-0.5"}`}>
                 <div className="w-10 shrink-0">{!grouped && <Avatar name={m.author} art={state?.avatars?.[m.author]} />}</div>
                 <div className="min-w-0 flex-1 break-words">
                   {!grouped && (
                     <p><span className="font-semibold" style={{ color: state?.loot?.[m.author]?.activeColor || "#ffffff" }}>{m.author}</span>
                       <span className="ml-2 text-xs text-[#9aa3b8]">{new Date(m.at).toLocaleString()}</span></p>
                   )}
+                  {m.replyTo && <p className="truncate text-sm opacity-70">↪ {m.replyTo.author}: {m.replyTo.text}</p>}
+                  {m.image && <img src={m.image} alt={`Image from ${m.author}`} className="my-1 max-h-72 max-w-full" />}
                   {editing === m.id ? (
                     <form onSubmit={saveEdit}>
                       <input autoFocus className={field} value={draft} onChange={(e) => setDraft(e.target.value)}
@@ -284,6 +287,7 @@ export default function Home() {
                   {["👍", "❤️", "😂"].map((emoji) => (
                     <button key={emoji} onClick={() => send({ type: "react", id: m.id, author: user, emoji })}>{emoji}</button>
                   ))}
+                  <button onClick={() => setReplyTo(m.id)}>Reply</button>
                   <button onClick={() => send({ type: "report", id: m.id })}>Report</button>
                   {(() => { const s = state?.servers.find((x) => x.id === serverId); return s?.owner === user || s?.mods?.includes(user); })() && (<>
                     <button onClick={() => send({ type: "pin", id: m.id })}>{m.pinned ? "Unpin" : "Pin"}</button>
@@ -302,7 +306,31 @@ export default function Home() {
         {error && <p role="alert" className="px-4 text-sm text-red-400">{error}</p>}
         <div className="px-4 pb-5" onInput={() => { if (Date.now() - typed.current > 1000) { typed.current = Date.now(); fetch("/api/typing", { method: "POST", body: JSON.stringify({ channelId }) }); } }}>
           <Typing key={channelId} channelId={channelId} />
-          <Adder key={channelId} label={`Message #${channel?.name ?? ""}`} onAdd={async (text) => !!(await send({ type: "message", channelId, author: user, text }))} />
+          {messages.some((m) => m.id === replyTo) && (
+            <p className="text-sm">Replying to {messages.find((m) => m.id === replyTo)?.author} <button className="px-2" onClick={() => setReplyTo("")}>Cancel</button></p>
+          )}
+          <div className="flex items-center gap-2">
+            <label className="upload" title="Send an image (up to 5 MB)">📷
+              <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="sr-only" aria-label="Send an image" onChange={async (e) => {
+                const input = e.currentTarget, file = input.files?.[0];
+                if (!file) return;
+                const form = new FormData();
+                form.append("file", file);
+                const res = await fetch("/api/upload", { method: "POST", body: form });
+                const data = await res.json().catch(() => ({}));
+                input.value = "";
+                if (!res.ok) return setError(data.error ?? "Upload failed");
+                if (await send({ type: "message", channelId, author: user, text: "", image: data.url, replyToId: replyTo })) setReplyTo("");
+              }} />
+            </label>
+            <div className="min-w-0 flex-1">
+              <Adder key={channelId} label={`Message #${channel?.name ?? ""} (use @name to mention)`} onAdd={async (text) => {
+                const ok = !!(await send({ type: "message", channelId, author: user, text, replyToId: replyTo }));
+                if (ok) setReplyTo("");
+                return ok;
+              }} />
+            </div>
+          </div>
         </div>
         </>)}
       </section>

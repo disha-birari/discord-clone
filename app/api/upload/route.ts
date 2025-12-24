@@ -43,6 +43,7 @@ export async function POST(req: Request) {
 }
 
 export async function GET(req: Request) {
+  if (!userFrom(req)) return new Response(null, { status: 401 });
   const file = new URL(req.url).searchParams.get("file") ?? "";
   if (!/^[a-f0-9-]+\.(png|jpg|gif|webp)$/.test(file)) {
     return new Response(null, { status: 404 });
@@ -55,7 +56,8 @@ export async function GET(req: Request) {
   return new Response(bytes, {
     headers: {
       "Content-Type": MIME[ext] ?? "application/octet-stream",
-      "Cache-Control": "public, max-age=31536000, immutable",
+      "Cache-Control": "private, max-age=86400",
+      "X-Content-Type-Options": "nosniff",
     },
   });
 }

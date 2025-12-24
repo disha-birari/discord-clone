@@ -184,3 +184,7 @@ main button.pixel[aria-pressed="true"] { outline: 3px solid #ffff55; }
 .toolbar > details > .card { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; width: min(440px, 75vw); max-height: 60vh; }
 main aside > div:last-child:not(:only-child) { border-top: 4px solid #111; }
 main aside > div[class*="bg-[#0d0f17]"] { background: linear-gradient(#000a, #000a), var(--dirt); }
+
+main section .mention { background: #ffff5522; box-shadow: inset 4px 0 0 #ffff55; }
+.upload { cursor: pointer; padding: 6px 12px; background: var(--stone); border: 3px solid; border-color: #c6c6c6 #373737 #373737 #c6c6c6; }
+.upload:focus-within { outline: 3px solid #ffff55; }

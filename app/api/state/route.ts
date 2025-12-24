@@ -1,3 +1,4 @@
+import { visible } from "@/lib/visible";
 import { userFrom } from "@/lib/auth";
 import { read, write } from "@/lib/store";
 
@@ -55,7 +56,7 @@ export async function GET(req: Request) {
   if (!user) return Response.json({ error: "Log in first" }, { status: 401 });
   seen.set(user, Date.now());
   const online = [...seen].filter(([, at]) => Date.now() - at < 5000).map(([n]) => n);
-  return Response.json({ ...read(), online });
+  return Response.json({ ...visible(read(), user), online });
 }
 
 export async function POST(req: Request) {
@@ -475,7 +476,7 @@ export async function POST(req: Request) {
       t.teams = t.teams.filter((tm) => tm.members.length > 0);
       if (currentTeam.name === teamName) {
         write(state);
-        return Response.json({ ...state, createdId: id });
+        return Response.json({ ...visible(state, user), createdId: id });
       }
     }
     const existingTeam = t.teams.find((tm) => tm.name.toLowerCase() === teamName.toLowerCase());
@@ -678,5 +679,5 @@ export async function POST(req: Request) {
   }
 
   write(state);
-  return Response.json({ ...state, createdId: id });
+  return Response.json({ ...visible(state, user), createdId: id });
 }

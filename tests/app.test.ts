@@ -47,3 +47,16 @@ test("tournament winners advance, with byes, and are audited", async () => {
   assert.deepEqual(next.tournaments[0].rounds[1], ["A", "C"]);
   assert.equal(next.audit.at(-1).action, "win");
 });
+
+test("private messages are only sent to the two people in them", async () => {
+  const auth = await import("../app/api/auth/route");
+  const api = await import("../app/api/state/route");
+  const req = (body: object, cookie = "") => new Request("http://x", { method: "POST", body: JSON.stringify(body), headers: { cookie } });
+  const signUp = async (name: string) => (await auth.POST(req({ name, password: "password1", isNew: true }))).headers.get("set-cookie")!.split(";")[0];
+  const a = await signUp("alex"), b = await signUp("bina"), c = await signUp("chen");
+  const sent = await (await api.POST(req({ type: "dm", to: "bina", text: "secret" }, a))).json();
+  assert.equal(sent.dms.length, 1);
+  const see = async (cookie: string) => (await (await api.GET(new Request("http://x", { headers: { cookie } }))).json()).dms.length;
+  assert.equal(await see(b), 1);
+  assert.equal(await see(c), 0);
+});
