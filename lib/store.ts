@@ -1,7 +1,18 @@
 import fs from "node:fs";
 import { dataFile } from "./dir";
 
-export type Message = { id: string; channelId: string; author: string; text: string; at: number; edited?: boolean; pinned?: boolean; reactions?: Record<string, string[]> };
+export type Message = {
+  id: string;
+  channelId: string;
+  author: string;
+  text: string;
+  at: number;
+  edited?: boolean;
+  pinned?: boolean;
+  reactions?: Record<string, string[]>;
+  replyTo?: { id: string; author: string; text: string };
+  image?: string;
+};
 export type Channel = { id: string; serverId: string; name: string };
 export type Server = { id: string; name: string; game?: string; mcServer?: string; owner?: string; mods?: string[]; muted?: string[]; theme?: string };
 export type Stream = {
@@ -118,6 +129,51 @@ export type Guide = {
   author: string;
   at: number;
 };
+export type FriendRequest = {
+  id: string;
+  from: string;
+  to: string;
+  status: "pending" | "accepted" | "declined";
+  at: number;
+};
+export type DirectMessage = {
+  id: string;
+  from: string;
+  to: string;
+  text: string;
+  image?: string;
+  at: number;
+};
+export type MiniGame = {
+  id: string;
+  channelId: string;
+  kind: "ttt" | "trivia";
+  author: string;
+  board?: (string | null)[];
+  players?: string[];
+  turn?: string;
+  winner?: string;
+  question?: string;
+  options?: string[];
+  answer?: number;
+  guesses?: Record<string, number>;
+  at: number;
+};
+export type GameNightPoll = {
+  id: string;
+  serverId: string;
+  title: string;
+  games: { name: string; votes: string[] }[];
+  times: { label: string; votes: string[] }[];
+  author: string;
+  at: number;
+};
+export type LootInventory = {
+  chestsOpened: number;
+  unlockedColors: string[];
+  activeColor?: string;
+  unlockedBadges: string[];
+};
 export type State = {
   audit?: { serverId: string; by: string; action: string; target: string; at: number }[];
   avatars?: Record<string, string>;
@@ -136,6 +192,11 @@ export type State = {
   points: Record<string, number>;
   profiles: Record<string, GamerProfile>;
   guides: Guide[];
+  friendRequests?: FriendRequest[];
+  dms?: DirectMessage[];
+  miniGames?: MiniGame[];
+  gameNightPolls?: GameNightPoll[];
+  loot?: Record<string, LootInventory>;
 };
 
 const FILE = dataFile("data.json");
@@ -155,6 +216,11 @@ const seed = (): State => ({
   points: {},
   profiles: {},
   guides: [],
+  friendRequests: [],
+  dms: [],
+  miniGames: [],
+  gameNightPolls: [],
+  loot: {},
 });
 
 export function read(): State {

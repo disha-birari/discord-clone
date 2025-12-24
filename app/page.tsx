@@ -4,6 +4,7 @@ import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { Compete, getPlayerBadges } from "@/components/Compete";
 import { getPlayerTagCounts, Parties, Sessions } from "@/components/Gamer";
 import { GameTools } from "@/components/GameTools";
+import { ChannelMiniGames, DirectMessages, GameNightPolls, PetAndLoot, ScreenshotGallery } from "@/components/SocialPlay";
 import { Clips, Streams } from "@/components/Streaming";
 import { QuickSwitch } from "@/components/QuickSwitch";
 import { Extras, levelOf, xpOf } from "@/components/Extras";
@@ -176,7 +177,7 @@ export default function Home() {
         <div className="flex items-center gap-2 bg-[#0d0f17] p-2">
           <Avatar name={user} art={state?.avatars?.[user]} />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-white">{user}</p>
+            <p className="truncate text-sm font-semibold" style={{ color: state?.loot?.[user]?.activeColor || "#ffffff" }}>{user}</p>
             <p className="text-xs text-[#23a55a]">Level {level(user)}</p>
             {getPlayerBadges(state, user).length > 0 && (
               <p className="truncate text-[11px] text-[#c6ff3d]" title={getPlayerBadges(state, user).join(" · ")}>
@@ -200,13 +201,15 @@ export default function Home() {
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" aria-label="Search messages"
             className="w-24 rounded bg-[#080a10] px-2 py-1 text-sm font-normal sm:w-40" />
         </header>
+        <div className="toolbar">
         {state && <Community key={`tools-${serverId}`} state={state} serverId={serverId} user={user} send={send} />}
         {state && <Pro key={`pro-${channelId}`} state={state} serverId={serverId} channelId={channelId} user={user} send={send} />}
         {state && <Extras state={state} user={user} serverId={serverId} onJoin={(id) => openServer(id)} />}
-        <div className="flex flex-wrap gap-2 p-2">
-          {["Chat", "Streams", "Clips", "Party up", "Sessions", "Compete", "Game tools"].map((t) => (
+        </div>
+        <div className="flex gap-2 overflow-x-auto whitespace-nowrap p-2">
+          {["Chat", "DMs", "Streams", "Clips", "Gallery", "Party up", "Sessions", "Game Night", "Compete", "Pet & Loot", "Game tools"].map((t) => (
             <button key={t} aria-pressed={tab === t}
-              className={`rounded px-3 py-1 text-sm ${tab === t ? "bg-[#171a26] font-semibold text-white" : "text-[#9aa3b8] hover:bg-[#1d2130]"}`}
+              className={`shrink-0 rounded px-3 py-1 text-sm ${tab === t ? "bg-[#171a26] font-semibold text-white" : "text-[#9aa3b8] hover:bg-[#1d2130]"}`}
               onClick={() => setTab(t)}>{t}</button>
           ))}
         </div>
@@ -232,13 +235,18 @@ export default function Home() {
               <button className="text-xs text-[#9aa3b8] hover:text-white" onClick={() => setDismissedReminders((prev) => [...prev, s.id])}>Dismiss</button>
             </div>
           ))}
+        {state && tab === "DMs" && <DirectMessages state={state} user={user} send={send} />}
         {state && tab === "Streams" && <Streams key={serverId} state={state} serverId={serverId} user={user} send={send} />}
         {state && tab === "Clips" && <Clips key={serverId} state={state} serverId={serverId} user={user} send={send} />}
+        {state && tab === "Gallery" && <ScreenshotGallery state={state} serverId={serverId} />}
         {state && tab === "Party up" && <Parties key={serverId} state={state} serverId={serverId} user={user} send={send} />}
         {state && tab === "Sessions" && <Sessions key={serverId} state={state} serverId={serverId} user={user} send={send} />}
+        {state && tab === "Game Night" && <GameNightPolls key={serverId} state={state} serverId={serverId} user={user} send={send} />}
         {state && tab === "Compete" && <Compete key={serverId} state={state} serverId={serverId} user={user} send={send} />}
+        {state && tab === "Pet & Loot" && <PetAndLoot state={state} user={user} send={send} />}
         {state && tab === "Game tools" && <GameTools key={serverId} state={state} serverId={serverId} user={user} send={send} />}
         {tab === "Chat" && (<>
+        {state && <ChannelMiniGames state={state} channelId={channelId} user={user} send={send} />}
         <div className="flex-1 overflow-y-auto py-3">
           {!query && (
             <div className="px-4 pb-4">
@@ -254,7 +262,7 @@ export default function Home() {
                 <div className="w-10 shrink-0">{!grouped && <Avatar name={m.author} art={state?.avatars?.[m.author]} />}</div>
                 <div className="min-w-0 flex-1 break-words">
                   {!grouped && (
-                    <p><span className="font-semibold text-white">{m.author}</span>
+                    <p><span className="font-semibold" style={{ color: state?.loot?.[m.author]?.activeColor || "#ffffff" }}>{m.author}</span>
                       <span className="ml-2 text-xs text-[#9aa3b8]">{new Date(m.at).toLocaleString()}</span></p>
                   )}
                   {editing === m.id ? (
@@ -293,8 +301,8 @@ export default function Home() {
         </div>
         {error && <p role="alert" className="px-4 text-sm text-red-400">{error}</p>}
         <div className="px-4 pb-5" onInput={() => { if (Date.now() - typed.current > 1000) { typed.current = Date.now(); fetch("/api/typing", { method: "POST", body: JSON.stringify({ channelId }) }); } }}>
-          <Typing key={`typing-${channelId}`} channelId={channelId} />
-          <Adder key={`adder-${channelId}`} label={`Message #${channel?.name ?? ""}`} onAdd={async (text) => !!(await send({ type: "message", channelId, author: user, text }))} />
+          <Typing key={channelId} channelId={channelId} />
+          <Adder key={channelId} label={`Message #${channel?.name ?? ""}`} onAdd={async (text) => !!(await send({ type: "message", channelId, author: user, text }))} />
         </div>
         </>)}
       </section>
@@ -320,7 +328,7 @@ export default function Home() {
                     className={`mb-2 flex items-center gap-2 ${g.title === "Offline" ? "opacity-40" : ""}`}>
                     <Avatar name={n} art={state?.avatars?.[n]} />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate">{n} · Lv {level(n)}</p>
+                      <p className="truncate" style={{ color: state?.loot?.[n]?.activeColor || undefined }}>{n} · Lv {level(n)}</p>
                       {badges.length > 0 && <p className="truncate text-[11px] text-[#c6ff3d]">{badges.join(" ")}</p>}
                       {top && <p className="truncate text-[11px] text-[#7be3a6]">★ {top[0]} ({top[1]})</p>}
                       {prof?.games && <p className="truncate text-[11px] text-[#9aa3b8]">{prof.games}</p>}

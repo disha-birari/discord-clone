@@ -8,6 +8,37 @@ const clean = (v: unknown, max: number) => (typeof v === "string" ? v.trim().sli
 
 const POSITIVE_TAGS = new Set(["Good teammate", "Great caller", "Chill vibes", "Clutch player", "Helpful"]);
 
+const TRIVIA_BANK = [
+  { question: "Which game popularized the 'Battle Royale' 100-player drop format in 2017?", options: ["PUBG", "Overwatch", "Destiny 2", "Rocket League"], answer: 0 },
+  { question: "In Minecraft, what material is required to mine Obsidian?", options: ["Iron Pickaxe", "Gold Pickaxe", "Diamond Pickaxe", "Stone Pickaxe"], answer: 2 },
+  { question: "Which company created the tactical shooter Valorant?", options: ["Valve", "Riot Games", "Blizzard", "Epic Games"], answer: 1 },
+  { question: "In Counter-Strike, how many rounds does it take to win a standard MR12 match?", options: ["10", "13", "16", "20"], answer: 1 },
+  { question: "What is the name of the main currency used to buy items in League of Legends matches?", options: ["Glimmer", "Gold", "Credits", "Caps"], answer: 1 },
+  { question: "Which classic Nintendo hero wears a green tunic and wields the Master Sword?", options: ["Mario", "Link", "Samus", "Kirby"], answer: 1 },
+];
+
+const LOOT_COLORS = ["#c6ff3d", "#ff6b9d", "#38bdf8", "#f59e0b", "#a78bfa", "#34d399"];
+const LOOT_BADGES = ["💎 Loot Hunter", "🔥 Mythic Drop", "👑 Guild Legend", "⚡ Speedrunner", "🌟 MVP", "🐉 Dragon Tamer"];
+
+function tttWinner(board: (string | null)[]) {
+  const lines = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+  for (const [a, b, c] of lines) {
+    if (board[a] && board[a] === board[b] && board[a] === board[c]) return board[a];
+  }
+  return board.every(Boolean) ? "draw" : null;
+}
+
+function completedQuestsCount(state: ReturnType<typeof read>, player: string) {
+  const hosted = state.parties.filter((p) => (p.host ?? p.players[0]) === player).length;
+  const msgs = state.messages.filter((m) => m.author === player).length;
+  const ratings = state.ratings.filter((r) => r.from === player).length;
+  const sessions = state.sessions.filter((s) => s.author === player).length;
+  const tourneyWins = state.tournaments.filter((t) =>
+    t.champion && t.teams.some((tm) => tm.name === t.champion && tm.members.includes(player))
+  ).length;
+  return [hosted >= 5, msgs >= 25, ratings >= 3, sessions >= 2, tourneyWins >= 1].filter(Boolean).length;
+}
+
 const seen = new Map<string, number>(); // name -> last poll time
 
 function parseStream(link: string) {
@@ -118,10 +149,19 @@ export async function POST(req: Request) {
     let text = clean(body.text, 2000);
     if (text === "/roll") text = `🎲 rolled ${1 + Math.floor(Math.random() * 100)} out of 100`;
     const author = clean(body.author, 32);
+    const image = typeof body.image === "string" && /^\/api\/upload\?file=[a-f0-9-]+\.(png|jpg|gif|webp)$/.test(body.image)
+      ? body.image
+      : undefined;
     const validChannel = state.channels.some((c) => c.id === body.channelId) ||
       (typeof body.channelId === "string" && body.channelId.startsWith("stream:") && state.streams.some((s) => `stream:${s.id}` === body.channelId));
-    if (!text || !author || !validChannel) return fail("Message not sent");
-    state.messages.push({ id, channelId: body.channelId, author, text, at: Date.now() });
+    if ((!text && !image) || !author || !validChannel) return fail("Message not sent");
+    const ref = body.replyToId
+      ? state.messages.find((m) => m.id === body.replyToId && m.channelId === body.channelId)
+      : undefined;
+    const replyTo = ref
+      ? { id: ref.id, author: ref.author, text: ref.text.slice(0, 120) || (ref.image ? "📷 Image" : "") }
+      : undefined;
+    state.messages.push({ id, channelId: body.channelId, author, text, at: Date.now(), ...(replyTo ? { replyTo } : {}), ...(image ? { image } : {}) });
   } else if (body.type === "delete") {
     state.messages = state.messages.filter((m) => !(m.id === body.id && m.author === body.author));
   } else if (body.type === "edit") {
@@ -502,6 +542,136 @@ export async function POST(req: Request) {
         if (match.slot % 2 === 0) next.teamA = winner;
         else next.teamB = winner;
       }
+    }
+  } else if (body.type === "friendRequest") {
+    const to = clean(body.to, 32);
+    if (!to || to === user) return fail("Enter another player's name");
+    state.friendRequests = state.friendRequests ?? [];
+    const exists = state.friendRequests.find(
+      (r) => r.status !== "declined" && ((r.from === user && r.to === to) || (r.from === to && r.to === user))
+    );
+    if (exists) return fail(exists.status === "accepted" ? "Already friends" : "Request already pending");
+    state.friendRequests.push({ id, from: user, to, status: "pending", at: Date.now() });
+  } else if (body.type === "respondFriend") {
+    const reqItem = (state.friendRequests ?? []).find((r) => r.id === body.id && r.to === user);
+    const status = body.status === "accepted" ? "accepted" : body.status === "declined" ? "declined" : null;
+    if (!reqItem || !status) return fail("Friend request not found");
+    reqItem.status = status;
+  } else if (body.type === "dm") {
+    const to = clean(body.to, 32);
+    const text = clean(body.text, 2000);
+    const image = typeof body.image === "string" && /^\/api\/upload\?file=[a-f0-9-]+\.(png|jpg|gif|webp)$/.test(body.image)
+      ? body.image
+      : undefined;
+    if (!to || to === user || (!text && !image)) return fail("DM not sent");
+    state.dms = state.dms ?? [];
+    state.dms.push({ id, from: user, to, text, at: Date.now(), ...(image ? { image } : {}) });
+  } else if (body.type === "startTTT") {
+    if (!state.channels.some((c) => c.id === body.channelId)) return fail("Channel not found");
+    state.miniGames = state.miniGames ?? [];
+    state.miniGames.push({
+      id,
+      channelId: body.channelId,
+      kind: "ttt",
+      author: user,
+      board: Array(9).fill(null),
+      players: [user],
+      turn: user,
+      at: Date.now(),
+    });
+  } else if (body.type === "moveTTT") {
+    const g = (state.miniGames ?? []).find((m) => m.id === body.id && m.kind === "ttt");
+    const idx = Number(body.index);
+    if (!g || !g.board || g.winner || !Number.isInteger(idx) || idx < 0 || idx > 8 || g.board[idx]) {
+      return fail("Invalid move");
+    }
+    const players = g.players ?? [g.author];
+    if (!players.includes(user)) {
+      if (players.length >= 2) return fail("Game already has 2 players");
+      players.push(user);
+      g.players = players;
+    }
+    if (g.turn && g.turn !== user) return fail("Not your turn");
+    if (!g.turn && players[0] === user) return fail("Waiting for opponent");
+    const mark = players[0] === user ? "X" : "O";
+    g.board[idx] = mark;
+    const winMark = tttWinner(g.board);
+    if (winMark === "draw") g.winner = "draw";
+    else if (winMark) g.winner = user;
+    else if (players.length === 2) g.turn = players.find((p) => p !== user);
+    else g.turn = undefined; // waiting for 2nd player to join or any next player
+  } else if (body.type === "startTrivia") {
+    if (!state.channels.some((c) => c.id === body.channelId)) return fail("Channel not found");
+    const pick = TRIVIA_BANK[Math.floor(Math.random() * TRIVIA_BANK.length)];
+    state.miniGames = state.miniGames ?? [];
+    state.miniGames.push({
+      id,
+      channelId: body.channelId,
+      kind: "trivia",
+      author: user,
+      question: pick.question,
+      options: pick.options,
+      answer: pick.answer,
+      guesses: {},
+      at: Date.now(),
+    });
+  } else if (body.type === "answerTrivia") {
+    const g = (state.miniGames ?? []).find((m) => m.id === body.id && m.kind === "trivia");
+    const choice = Number(body.choice);
+    if (!g || !g.options || !Number.isInteger(choice) || choice < 0 || choice >= g.options.length) {
+      return fail("Invalid answer");
+    }
+    g.guesses = g.guesses ?? {};
+    if (g.guesses[user] === undefined) g.guesses[user] = choice;
+  } else if (body.type === "openChest") {
+    state.loot = state.loot ?? {};
+    const inv = state.loot[user] ?? { chestsOpened: 0, unlockedColors: [], unlockedBadges: [] };
+    const earned = completedQuestsCount(state, user);
+    if (inv.chestsOpened >= earned) return fail("Complete another quest to earn a chest");
+    const nextColor = LOOT_COLORS.find((c) => !inv.unlockedColors.includes(c)) ?? LOOT_COLORS[inv.chestsOpened % LOOT_COLORS.length];
+    const nextBadge = LOOT_BADGES.find((b) => !inv.unlockedBadges.includes(b)) ?? LOOT_BADGES[inv.chestsOpened % LOOT_BADGES.length];
+    inv.chestsOpened += 1;
+    if (!inv.unlockedColors.includes(nextColor)) inv.unlockedColors.push(nextColor);
+    if (!inv.unlockedBadges.includes(nextBadge)) inv.unlockedBadges.push(nextBadge);
+    inv.activeColor = inv.activeColor ?? nextColor;
+    state.loot[user] = inv;
+  } else if (body.type === "equipColor") {
+    state.loot = state.loot ?? {};
+    const inv = state.loot[user];
+    const color = clean(body.color, 24);
+    if (!inv || (color && !inv.unlockedColors.includes(color))) return fail("Color not unlocked");
+    inv.activeColor = color || undefined;
+  } else if (body.type === "gameNightPoll") {
+    const title = clean(body.title, 80);
+    const games = Array.isArray(body.games) ? body.games.map((g: unknown) => clean(g, 32)).filter(Boolean).slice(0, 4) : [];
+    const times = Array.isArray(body.times) ? body.times.map((t: unknown) => clean(t, 32)).filter(Boolean).slice(0, 4) : [];
+    if (!title || games.length < 2 || times.length < 2 || !state.servers.some((s) => s.id === body.serverId)) {
+      return fail("Add a title, at least 2 games, and at least 2 times");
+    }
+    state.gameNightPolls = state.gameNightPolls ?? [];
+    state.gameNightPolls.push({
+      id,
+      serverId: body.serverId,
+      title,
+      games: games.map((g: string) => ({ name: g, votes: [] })),
+      times: times.map((t: string) => ({ label: t, votes: [] })),
+      author: user,
+      at: Date.now(),
+    });
+  } else if (body.type === "voteGameNight") {
+    const p = (state.gameNightPolls ?? []).find((x) => x.id === body.id);
+    const idx = Number(body.index);
+    if (!p || !Number.isInteger(idx) || idx < 0) return fail("Poll not found");
+    if (body.kind === "game" && idx < p.games.length) {
+      const already = p.games[idx].votes.includes(user);
+      for (const g of p.games) g.votes = g.votes.filter((u) => u !== user);
+      if (!already) p.games[idx].votes.push(user);
+    } else if (body.kind === "time" && idx < p.times.length) {
+      const already = p.times[idx].votes.includes(user);
+      for (const t of p.times) t.votes = t.votes.filter((u) => u !== user);
+      if (!already) p.times[idx].votes.push(user);
+    } else {
+      return fail("Invalid vote");
     }
   } else {
     return fail("Invalid request");
