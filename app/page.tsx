@@ -9,6 +9,7 @@ import { QuickSwitch } from "@/components/QuickSwitch";
 import { Extras, levelOf, xpOf } from "@/components/Extras";
 import { Typing } from "@/components/Typing";
 import { Community, palette } from "@/components/Community";
+import { Pro } from "@/components/Pro";
 import { Login } from "@/components/Login";
 import { Notify } from "@/components/Notify";
 import type { State } from "@/lib/store";
@@ -200,6 +201,7 @@ export default function Home() {
             className="w-24 rounded bg-[#080a10] px-2 py-1 text-sm font-normal sm:w-40" />
         </header>
         {state && <Community key={`tools-${serverId}`} state={state} serverId={serverId} user={user} send={send} />}
+        {state && <Pro key={`pro-${channelId}`} state={state} serverId={serverId} channelId={channelId} user={user} send={send} />}
         {state && <Extras state={state} user={user} serverId={serverId} onJoin={(id) => openServer(id)} />}
         <div className="flex flex-wrap gap-2 p-2">
           {["Chat", "Streams", "Clips", "Party up", "Sessions", "Compete", "Game tools"].map((t) => (
@@ -291,8 +293,8 @@ export default function Home() {
         </div>
         {error && <p role="alert" className="px-4 text-sm text-red-400">{error}</p>}
         <div className="px-4 pb-5" onInput={() => { if (Date.now() - typed.current > 1000) { typed.current = Date.now(); fetch("/api/typing", { method: "POST", body: JSON.stringify({ channelId }) }); } }}>
-          <Typing key={channelId} channelId={channelId} />
-          <Adder key={channelId} label={`Message #${channel?.name ?? ""}`} onAdd={async (text) => !!(await send({ type: "message", channelId, author: user, text }))} />
+          <Typing key={`typing-${channelId}`} channelId={channelId} />
+          <Adder key={`adder-${channelId}`} label={`Message #${channel?.name ?? ""}`} onAdd={async (text) => !!(await send({ type: "message", channelId, author: user, text }))} />
         </div>
         </>)}
       </section>

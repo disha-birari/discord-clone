@@ -1,11 +1,12 @@
 import fs from "node:fs";
+import { dataFile } from "@/lib/dir";
 import { userFrom } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   if (!userFrom(req)) return new Response(null, { status: 401 });
-  const stamp = () => (fs.existsSync("data.json") ? fs.statSync("data.json").mtimeMs : 0);
+  const stamp = () => (fs.existsSync(dataFile("data.json")) ? fs.statSync(dataFile("data.json")).mtimeMs : 0);
   let last = stamp();
   let timer: ReturnType<typeof setInterval>;
   const stream = new ReadableStream({

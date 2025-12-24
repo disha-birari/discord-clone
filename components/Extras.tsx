@@ -64,7 +64,7 @@ export function Extras({ state, user, serverId, onJoin }: Props) {
     else if (before.done >= 0 && done > before.done) text = "Quest complete!";
     if (!muted && text) beep([523, 659, 784]);
     else if (!muted && state.messages.length > before.messages && latest?.author !== user) beep([440, 660]);
-    if (text) setToast(text);
+    if (text) queueMicrotask(() => setToast(text));
     last.current = { level, done, messages: state.messages.length };
   }, [state, level, done, muted, user]);
 

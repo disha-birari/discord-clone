@@ -51,7 +51,46 @@ export async function POST(req: Request) {
   const toggle = (list: string[] = [], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   if (server?.muted?.includes(user) && body.type !== "report") return fail("You are muted in this community");
 
-  if (body.type === "mute" || body.type === "mod") {
+  const staffAction = ["mute", "mod", "theme", "pin", "tournament", "win"].includes(body.type) || (body.type === "delete" && isStaff && message?.author !== user);
+  if (server && staffAction && (isStaff || isOwner))
+    state.audit = [...(state.audit ?? []), { serverId: server.id, by: user, action: body.type, target: clean(body.target, 32) || message?.author || "", at: Date.now() }].slice(-500);
+
+  if (body.type === "tournament") {
+    const teams = clean(body.teams, 600).split(",").map((t) => t.trim().slice(0, 24)).filter(Boolean);
+    if (!server || !isStaff || teams.length < 2 || teams.length > 16) return fail("Enter 2 to 16 teams");
+    const size = 2 ** Math.ceil(Math.log2(teams.length));
+    let byes = size - teams.length;
+    const rounds = [[] as string[]];
+    for (let n = size / 2; n >= 1; n /= 2) rounds.push(Array(n).fill(""));
+    for (let m = 0; m < size / 2; m++) {
+      const first = teams.shift()!;
+      const bye = byes-- > 0;
+      rounds[0].push(first, bye ? "" : teams.shift()!);
+      if (bye) rounds[1][m] = first;
+    }
+    state.tournaments = [
+      ...(state.tournaments ?? []),
+      {
+        id,
+        serverId: server.id,
+        name: "Quick Bracket",
+        maxTeams: size,
+        teams: [],
+        status: "active",
+        matches: [],
+        rounds,
+        createdBy: user,
+        createdAt: Date.now(),
+      },
+    ];
+  } else if (body.type === "win") {
+    const t = state.tournaments?.find((t) => t.id === body.id && t.serverId === server?.id);
+    const round = t?.rounds?.[body.round];
+    const next = t?.rounds?.[body.round + 1];
+    const slot = Number(body.slot);
+    if (!isStaff || !round?.[slot] || !round[slot ^ 1] || !next || next[slot >> 1]) return fail("Not allowed");
+    next[slot >> 1] = round[slot];
+  } else if (body.type === "mute" || body.type === "mod") {
     const target = clean(body.target, 32);
     if (!server || !target || target === server.owner || (body.type === "mod" ? !isOwner : !isStaff || (!isOwner && server.mods?.includes(target)))) return fail("Not allowed");
     if (body.type === "mod") server.mods = toggle(server.mods, target);

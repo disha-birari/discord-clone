@@ -34,3 +34,16 @@ test("only staff can mute, and muted users cannot post", async () => {
   assert.equal((await api.POST(req({ type: "mute", serverId: made.createdId, target: "newbie" }, boss))).status, 200);
   assert.equal((await api.POST(req({ type: "message", channelId, text: "hi" }, kid))).status, 400);
 });
+
+test("tournament winners advance, with byes, and are audited", async () => {
+  const auth = await import("../app/api/auth/route");
+  const api = await import("../app/api/state/route");
+  const req = (body: object, cookie = "") => new Request("http://x", { method: "POST", body: JSON.stringify(body), headers: { cookie } });
+  const boss = (await auth.POST(req({ name: "host", password: "password1", isNew: true }))).headers.get("set-cookie")!.split(";")[0];
+  const { createdId: serverId } = await (await api.POST(req({ type: "server", name: "Cup" }, boss))).json();
+  const made = await (await api.POST(req({ type: "tournament", serverId, teams: "A,B,C" }, boss))).json();
+  assert.deepEqual(made.tournaments[0].rounds, [["A", "", "B", "C"], ["A", ""], [""]]);
+  const next = await (await api.POST(req({ type: "win", serverId, id: made.createdId, round: 0, slot: 3 }, boss))).json();
+  assert.deepEqual(next.tournaments[0].rounds[1], ["A", "C"]);
+  assert.equal(next.audit.at(-1).action, "win");
+});

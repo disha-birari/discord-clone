@@ -1,5 +1,5 @@
 import fs from "node:fs";
-import path from "node:path";
+import { dataFile } from "./dir";
 
 export type Message = { id: string; channelId: string; author: string; text: string; at: number; edited?: boolean; pinned?: boolean; reactions?: Record<string, string[]> };
 export type Channel = { id: string; serverId: string; name: string };
@@ -79,6 +79,7 @@ export type Tournament = {
   teams: TournamentTeam[];
   status: "signup" | "active" | "completed";
   matches: TournamentMatch[];
+  rounds?: string[][];
   champion?: string;
   createdBy: string;
   createdAt: number;
@@ -118,6 +119,7 @@ export type Guide = {
   at: number;
 };
 export type State = {
+  audit?: { serverId: string; by: string; action: string; target: string; at: number }[];
   avatars?: Record<string, string>;
   reports?: { messageId: string; by: string }[];
   servers: Server[];
@@ -136,7 +138,7 @@ export type State = {
   guides: Guide[];
 };
 
-const FILE = path.join(process.cwd(), "data.json");
+const FILE = dataFile("data.json");
 
 const seed = (): State => ({
   servers: [{ id: "home", name: "Home" }],
@@ -161,5 +163,6 @@ export function read(): State {
 }
 
 export function write(state: State) {
-  fs.writeFileSync(FILE, JSON.stringify(state, null, 2));
+  fs.writeFileSync(`${FILE}.tmp`, JSON.stringify(state, null, 2));
+  fs.renameSync(`${FILE}.tmp`, FILE); // a crash cannot leave half a file
 }
