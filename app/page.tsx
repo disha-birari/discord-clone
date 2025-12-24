@@ -5,6 +5,8 @@ import { Compete, getPlayerBadges } from "@/components/Compete";
 import { getPlayerTagCounts, Parties, Sessions } from "@/components/Gamer";
 import { GameTools } from "@/components/GameTools";
 import { Clips, Streams } from "@/components/Streaming";
+import { Login } from "@/components/Login";
+import { Notify } from "@/components/Notify";
 import type { State } from "@/lib/store";
 
 const field = "w-full rounded-md bg-[#1b1b1b] px-3 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-indigo-400";
@@ -51,7 +53,7 @@ export default function Home() {
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch(`/api/state?user=${encodeURIComponent(localStorage.getItem("user") ?? "")}`, { cache: "no-store" });
+      const res = await fetch("/api/state", { cache: "no-store" });
       if (!res.ok) throw new Error();
       setState(await res.json());
       setError("");
@@ -61,11 +63,22 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    try { setUser(localStorage.getItem("user") ?? ""); } catch {}
+    if (!user) return;
+    const events = new EventSource("/api/events");
+    events.onmessage = () => load();
+    return () => events.close();
+  }, [user, load]);
+
+  useEffect(() => {
+    fetch("/api/auth").then((r) => r.json()).then((d) => setUser(d.user ?? "")).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
     load();
-    const timer = setInterval(() => { load(); setNow(Date.now()); }, 1500);
+    const timer = setInterval(() => { load(); setNow(Date.now()); }, 4000);
     return () => clearInterval(timer);
-  }, [load]);
+  }, [user, load]);
 
   const messages = state?.messages.filter((m) => m.channelId === channelId) ?? [];
 
@@ -91,21 +104,7 @@ export default function Home() {
     setChannelId(data?.channels.find((c) => c.serverId === id)?.id ?? "");
   }
 
-  if (!user) {
-    return (
-      <main className="flex h-dvh items-center justify-center bg-[#3b3b3b] p-6">
-        <div className="w-full max-w-sm space-y-3 text-white">
-          <h1 className="text-2xl font-bold">Choose a display name</h1>
-          <Adder label="Type a name, then press Enter" onAdd={async (v) => {
-            const name = v.trim().slice(0, 32);
-            try { localStorage.setItem("user", name); } catch {}
-            setUser(name);
-            return true;
-          }} />
-        </div>
-      </main>
-    );
-  }
+  if (!user) return <Login onDone={(name) => { setUser(name); load(); }} />;
 
   const channels = state?.channels.filter((c) => c.serverId === serverId) ?? [];
   const channel = channels.find((c) => c.id === channelId);
@@ -179,7 +178,7 @@ export default function Home() {
             )}
           </div>
           <button className="text-xs text-[#c9c2b5] hover:text-white" onClick={() => {
-            try { localStorage.removeItem("user"); } catch {}
+            fetch("/api/auth", { method: "DELETE" });
             setUser("");
           }}>Log out</button>
         </div>
@@ -187,6 +186,7 @@ export default function Home() {
 
       <section className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center gap-2 border-b border-black/30 p-2 font-semibold text-white">
+          <Notify messages={state?.messages ?? []} user={user} />
           <span className="min-w-0 flex-1 truncate"># {channel?.name}</span>
           <button className="text-sm text-[#b5bac1] hover:text-white" onClick={() => setShowMembers(!showMembers)}>Members</button>
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" aria-label="Search messages"

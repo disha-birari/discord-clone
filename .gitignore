@@ -42,3 +42,7 @@ next-env.d.ts
 
 # local chat data
 /data.json
+
+/data.json
+/users.json
+/.secret

@@ -1,3 +1,4 @@
+import { userFrom } from "@/lib/auth";
 import { read, write } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -19,15 +20,19 @@ function parseStream(link: string) {
 }
 
 export async function GET(req: Request) {
-  const user = clean(new URL(req.url).searchParams.get("user"), 32);
-  if (user) seen.set(user, Date.now());
+  const user = userFrom(req);
+  if (!user) return Response.json({ error: "Log in first" }, { status: 401 });
+  seen.set(user, Date.now());
   const online = [...seen].filter(([, at]) => Date.now() - at < 5000).map(([n]) => n);
   return Response.json({ ...read(), online });
 }
 
 export async function POST(req: Request) {
+  const user = userFrom(req);
+  if (!user) return Response.json({ error: "Log in first" }, { status: 401 });
   const body = await req.json().catch(() => null);
   if (!body) return fail("Invalid request");
+  body.author = user; // never trust a name sent by the browser
 
   const state = read();
   const id = crypto.randomUUID();
