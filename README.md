@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BlockCord (Discord Clone)
+
+A Discord-style gamer chat web application built with Next.js 16, React 19, Tailwind CSS, and Radix UI.
+
+## Features
+
+- **Discord-style dark layout:** Server bar, channel list, chat view, and collapsible member list on wider screens.
+- **Servers & channels:** Create communities (`+` with a name and game) and create or delete text channels.
+- **Messaging:** Send, edit (`Enter` to save, `Esc` to cancel), and delete messages with grouped messages, avatars, emoji reactions, and message search.
+- **Presence & levels:** Online/offline member list and user levels that increase as you send messages.
+- **Gamer features:**
+  - **Streams:** Embed Twitch channel links, YouTube live/video links, or `youtube.com/channel/UC...` links.
+  - **Party up:** Start a party with 2 to 20 slots that other users can join or leave.
+  - **Dice:** Roll dice in chat with `/roll`.
+- **Local persistence:** Data is stored in `data.json` in the project root (delete `data.json` to reset).
+
+## Requirements
+
+- Node.js 20.9 or newer
+- npm
 
 ## Getting Started
 
-First, run the development server:
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+2. Start the development server:
+   ```bash
+   npm run dev
+   ```
+3. Open [http://localhost:3000](http://localhost:3000), enter a display name, and press `Enter`.
+
+No `.env` file or external database setup is required.
+
+## Production Build
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run build
+npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Notes & Limitations
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Authentication:** Uses display-name sign-in without passwords or accounts; not intended for public internet deployment as-is.
+- **Sync:** Polls for new messages every 1.5 seconds rather than using WebSockets.
+- **Storage:** Persists data locally to `data.json`, which is ephemeral on serverless platforms such as Vercel (use a database before deploying there).
+- **Not included:** Voice/video calls, direct messages, roles, invites, and file uploads.
