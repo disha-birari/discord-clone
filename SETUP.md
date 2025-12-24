@@ -13,8 +13,14 @@ Copy your old `data.json` into this folder. Names used before have no password y
 - Desktop notifications (bell button) while the tab is in the background.
 - New login screen, animations and scrollbars.
 
+## Latest update
+- Bold dark design with violet and lime accents.
+- **Ctrl+K** (Cmd+K) jumps to any community or channel.
+- Only a community owner can delete its channels or set its Minecraft server. Communities made earlier have no owner, so these are locked there.
+- Five wrong passwords lock that name for 5 minutes.
+
 ## Test it
 Use two browsers with two accounts. Check that messages appear at once, notifications arrive, and you can't edit the other person's messages.
 
 ## Before going public
-Move from JSON files to a database, add HTTPS with `Secure` cookies, limit login attempts, and restrict channel deletion and other admin actions to community owners. Keep `users.json` and `.secret` private.
+Move from JSON files to a database, add HTTPS with `Secure` cookies, and check permissions on every other admin action. Keep `users.json` and `.secret` private.

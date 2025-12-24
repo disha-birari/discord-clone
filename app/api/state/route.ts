@@ -38,8 +38,40 @@ export async function POST(req: Request) {
   const id = crypto.randomUUID();
   const name = clean(body.name, 32);
 
-  if (body.type === "server" && name) {
-    state.servers.push({ id, name, game: clean(body.game, 32) });
+  const target = body.type === "deleteChannel" ? state.channels.find((c) => c.id === body.id)?.serverId : body.serverId;
+  if (["deleteChannel", "setMcServer"].includes(body.type) && state.servers.find((s) => s.id === target)?.owner !== body.author)
+    return fail("Only the community owner can do that");
+
+  const message = state.messages.find((m) => m.id === body.id);
+  const channelId = message?.channelId ?? body.channelId;
+  const sid = state.channels.find((c) => c.id === channelId)?.serverId ?? body.serverId;
+  const server = state.servers.find((s) => s.id === sid);
+  const isOwner = server?.owner === user;
+  const isStaff = isOwner || !!server?.mods?.includes(user);
+  const toggle = (list: string[] = [], v: string) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+  if (server?.muted?.includes(user) && body.type !== "report") return fail("You are muted in this community");
+
+  if (body.type === "mute" || body.type === "mod") {
+    const target = clean(body.target, 32);
+    if (!server || !target || target === server.owner || (body.type === "mod" ? !isOwner : !isStaff || (!isOwner && server.mods?.includes(target)))) return fail("Not allowed");
+    if (body.type === "mod") server.mods = toggle(server.mods, target);
+    else server.muted = toggle(server.muted, target);
+  } else if (body.type === "theme") {
+    if (!server || !isOwner || !["", "snow", "desert", "lava", "ocean"].includes(body.theme)) return fail("Not allowed");
+    server.theme = body.theme;
+  } else if (body.type === "pin") {
+    if (!message || !isStaff) return fail("Not allowed");
+    message.pinned = !message.pinned;
+  } else if (body.type === "report") {
+    if (!message) return fail("Message not found");
+    if (!state.reports?.some((r) => r.messageId === message.id && r.by === user)) state.reports = [...(state.reports ?? []), { messageId: message.id, by: user }];
+  } else if (body.type === "avatar") {
+    if (!/^[0-7]{64}$/.test(body.art)) return fail("Invalid avatar");
+    state.avatars = { ...state.avatars, [user]: body.art };
+  } else if (body.type === "delete" && message && isStaff) {
+    state.messages = state.messages.filter((m) => m !== message);
+  } else if (body.type === "server" && name) {
+    state.servers.push({ id, name, game: clean(body.game, 32), owner: body.author });
     state.channels.push({ id: crypto.randomUUID(), serverId: id, name: "general" });
   } else if (body.type === "channel" && name && state.servers.some((s) => s.id === body.serverId)) {
     state.channels.push({ id, serverId: body.serverId, name: name.toLowerCase().replace(/\s+/g, "-") });

@@ -1,0 +1,36 @@
+import { test } from "node:test";
+import assert from "node:assert";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+test("login and owner permissions", async () => {
+  process.chdir(mkdtempSync(join(tmpdir(), "bc-"))); // never touch real data
+  const auth = await import("../app/api/auth/route");
+  const api = await import("../app/api/state/route");
+  const req = (body: object, cookie = "") => new Request("http://x", { method: "POST", body: JSON.stringify(body), headers: { cookie } });
+  const signUp = async (name: string) => (await auth.POST(req({ name, password: "password1", isNew: true }))).headers.get("set-cookie")!.split(";")[0];
+  const owner = await signUp("owner");
+  const guest = await signUp("guest");
+
+  assert.equal((await auth.POST(req({ name: "owner", password: "wrongpass" }))).status, 401);
+  assert.equal((await api.POST(req({ type: "server", name: "x" }))).status, 401);
+  const made = await (await api.POST(req({ type: "server", name: "Mine" }, owner))).json();
+  const channel = await (await api.POST(req({ type: "channel", name: "two", serverId: made.createdId }, owner))).json();
+  assert.equal((await api.POST(req({ type: "deleteChannel", id: channel.createdId }, guest))).status, 400);
+  assert.equal((await api.POST(req({ type: "deleteChannel", id: channel.createdId }, owner))).status, 200);
+});
+
+test("only staff can mute, and muted users cannot post", async () => {
+  const auth = await import("../app/api/auth/route");
+  const api = await import("../app/api/state/route");
+  const req = (body: object, cookie = "") => new Request("http://x", { method: "POST", body: JSON.stringify(body), headers: { cookie } });
+  const signUp = async (name: string) => (await auth.POST(req({ name, password: "password1", isNew: true }))).headers.get("set-cookie")!.split(";")[0];
+  const boss = await signUp("boss");
+  const kid = await signUp("newbie");
+  const made = await (await api.POST(req({ type: "server", name: "Mods" }, boss))).json();
+  const channelId = made.channels.at(-1).id;
+  assert.equal((await api.POST(req({ type: "mute", serverId: made.createdId, target: "boss" }, kid))).status, 400);
+  assert.equal((await api.POST(req({ type: "mute", serverId: made.createdId, target: "newbie" }, boss))).status, 200);
+  assert.equal((await api.POST(req({ type: "message", channelId, text: "hi" }, kid))).status, 400);
+});

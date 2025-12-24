@@ -5,8 +5,8 @@ import type { State, Tournament } from "@/lib/store";
 
 type Props = { state: State; serverId: string; user: string; send: (b: object) => Promise<unknown> };
 
-const field = "min-w-0 rounded bg-[#1b1b1b] px-3 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-indigo-400";
-const selectCls = "rounded bg-[#1b1b1b] px-2.5 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-indigo-400";
+const field = "min-w-0 rounded bg-[#0b0d14] px-3 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-indigo-400";
+const selectCls = "rounded bg-[#0b0d14] px-2.5 py-2 text-sm text-white outline-none focus:ring-2 focus:ring-indigo-400";
 
 export type QuestStatus = {
   id: string;
@@ -147,7 +147,7 @@ export function Compete({ state, serverId, user, send }: Props) {
           ["quests", "🎖️ Quests & Badges"],
         ] as const).map(([id, label]) => (
           <button key={id} onClick={() => setSubTab(id)}
-            className={`rounded px-3 py-1.5 text-sm font-medium ${subTab === id ? "bg-[#4c8c2b] text-white" : "bg-[#2b2b2b] text-[#c9c2b5] hover:text-white"}`}>
+            className={`rounded px-3 py-1.5 text-sm font-medium ${subTab === id ? "bg-[#7c5cff] text-white" : "bg-[#2b2b2b] text-[#9aa3b8] hover:text-white"}`}>
             {label}
           </button>
         ))}
@@ -156,7 +156,7 @@ export function Compete({ state, serverId, user, send }: Props) {
       {subTab === "tournaments" && (
         <div className="space-y-4">
           <form onSubmit={createTournament} className="space-y-2 rounded-md bg-[#2b2b2b] p-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-[#c9c2b5]">Create a tournament</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-[#9aa3b8]">Create a tournament</p>
             <div className="flex flex-wrap gap-2">
               <input required className={`${field} min-w-[180px] flex-1`} value={tName} onChange={(e) => setTName(e.target.value)} placeholder="Tournament name, e.g. Weekend Cup" />
               <input className={`${field} w-32`} value={tGame} onChange={(e) => setTGame(e.target.value)} placeholder="Game" aria-label="Tournament game" />
@@ -164,28 +164,28 @@ export function Compete({ state, serverId, user, send }: Props) {
                 <option value={4}>4 Teams</option>
                 <option value={8}>8 Teams</option>
               </select>
-              <button className="rounded bg-[#4c8c2b] px-4 py-2 text-sm font-semibold text-white hover:bg-[#3f7823]">Create</button>
+              <button className="rounded bg-[#7c5cff] px-4 py-2 text-sm font-semibold text-white hover:bg-[#3f7823]">Create</button>
             </div>
           </form>
 
-          {tournaments.length === 0 && <p className="text-sm text-[#c9c2b5]">No tournaments yet. Create one above!</p>}
+          {tournaments.length === 0 && <p className="text-sm text-[#9aa3b8]">No tournaments yet. Create one above!</p>}
 
           {tournaments.map((t) => {
             const myTeam = t.teams.find((tm) => tm.members.includes(user));
             const totalRounds = t.matches.length ? Math.max(...t.matches.map((m) => m.round)) : 0;
             const results = getTournamentResults(t);
             return (
-              <div key={t.id} className="space-y-3 rounded-md bg-[#4a4a4a] p-3">
+              <div key={t.id} className="space-y-3 rounded-md bg-[#1d2130] p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-semibold text-white">{t.name}</h3>
-                      {t.game && <span className="rounded bg-[#3a2a1c] px-2 py-0.5 text-xs text-[#ffe14d]">{t.game}</span>}
+                      {t.game && <span className="rounded bg-[#080a10] px-2 py-0.5 text-xs text-[#c6ff3d]">{t.game}</span>}
                       <span className="rounded bg-[#2b2b2b] px-2 py-0.5 text-xs capitalize text-[#7be3a6]">
                         {t.status === "signup" ? `Sign-ups (${t.teams.length}/${t.maxTeams})` : t.status}
                       </span>
                     </div>
-                    {t.champion && <p className="text-sm font-semibold text-[#ffe14d]">🏆 Champion: {t.champion}</p>}
+                    {t.champion && <p className="text-sm font-semibold text-[#c6ff3d]">🏆 Champion: {t.champion}</p>}
                   </div>
                   {t.status === "signup" && t.teams.length >= 2 && (
                     <button onClick={() => send({ type: "startTournament", id: t.id })}
@@ -196,7 +196,7 @@ export function Compete({ state, serverId, user, send }: Props) {
                 </div>
 
                 {t.status === "signup" && (
-                  <div className="space-y-2 rounded bg-[#3b3b3b] p-2.5">
+                  <div className="space-y-2 rounded bg-[#11131c] p-2.5">
                     <form onSubmit={(e) => {
                       e.preventDefault();
                       const teamName = (teamInputs[t.id] ?? "").trim();
@@ -206,7 +206,7 @@ export function Compete({ state, serverId, user, send }: Props) {
                     }} className="flex flex-wrap gap-2">
                       <input className={`${field} flex-1`} value={teamInputs[t.id] ?? ""} onChange={(e) => setTeamInputs((p) => ({ ...p, [t.id]: e.target.value }))}
                         placeholder="Register a new team name..." />
-                      <button className="rounded bg-[#4c8c2b] px-3 py-1.5 text-xs font-semibold text-white">Sign up team</button>
+                      <button className="rounded bg-[#7c5cff] px-3 py-1.5 text-xs font-semibold text-white">Sign up team</button>
                     </form>
                     <div className="flex flex-wrap gap-2">
                       {t.teams.map((tm) => {
@@ -214,9 +214,9 @@ export function Compete({ state, serverId, user, send }: Props) {
                         return (
                           <div key={tm.name} className="flex items-center gap-2 rounded bg-[#2b2b2b] px-2.5 py-1.5 text-xs">
                             <span className="font-semibold text-white">{tm.name}</span>
-                            <span className="text-[#c9c2b5]">({tm.members.join(", ")})</span>
+                            <span className="text-[#9aa3b8]">({tm.members.join(", ")})</span>
                             <button onClick={() => send({ type: "joinTournament", id: t.id, teamName: tm.name, author: user })}
-                              className={`rounded px-2 py-0.5 ${inTeam ? "bg-[#d83c7d] text-white" : "bg-[#4c8c2b] text-white"}`}>
+                              className={`rounded px-2 py-0.5 ${inTeam ? "bg-[#d83c7d] text-white" : "bg-[#7c5cff] text-white"}`}>
                               {inTeam ? "Leave" : "Join"}
                             </button>
                           </div>
@@ -228,25 +228,25 @@ export function Compete({ state, serverId, user, send }: Props) {
 
                 {t.matches.length > 0 && (
                   <div className="space-y-2">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-[#c9c2b5]">Bracket</p>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-[#9aa3b8]">Bracket</p>
                     <div className="grid gap-3 md:grid-cols-3">
                       {Array.from({ length: totalRounds }, (_, idx) => idx + 1).map((round) => (
                         <div key={round} className="space-y-2">
-                          <p className="text-xs font-semibold text-[#ffe14d]">{roundLabel(round, totalRounds)}</p>
+                          <p className="text-xs font-semibold text-[#c6ff3d]">{roundLabel(round, totalRounds)}</p>
                           {t.matches.filter((m) => m.round === round).map((m) => (
                             <div key={m.id} className="space-y-1 rounded bg-[#2b2b2b] p-2 text-xs">
                               <div className="flex items-center justify-between gap-2">
                                 <span className={m.winner === m.teamA ? "font-bold text-[#7be3a6]" : "text-white"}>{m.teamA ?? "TBD / BYE"}</span>
                                 {!m.winner && m.teamA && m.teamB && (
                                   <button onClick={() => send({ type: "reportMatch", id: t.id, matchId: m.id, winner: m.teamA })}
-                                    className="rounded bg-[#4c8c2b] px-1.5 py-0.5 text-[11px] text-white">Win</button>
+                                    className="rounded bg-[#7c5cff] px-1.5 py-0.5 text-[11px] text-white">Win</button>
                                 )}
                               </div>
                               <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-1">
                                 <span className={m.winner === m.teamB ? "font-bold text-[#7be3a6]" : "text-white"}>{m.teamB ?? "TBD / BYE"}</span>
                                 {!m.winner && m.teamA && m.teamB && (
                                   <button onClick={() => send({ type: "reportMatch", id: t.id, matchId: m.id, winner: m.teamB })}
-                                    className="rounded bg-[#4c8c2b] px-1.5 py-0.5 text-[11px] text-white">Win</button>
+                                    className="rounded bg-[#7c5cff] px-1.5 py-0.5 text-[11px] text-white">Win</button>
                                 )}
                               </div>
                             </div>
@@ -259,10 +259,10 @@ export function Compete({ state, serverId, user, send }: Props) {
 
                 {t.teams.length > 0 && (
                   <div className="space-y-1">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-[#c9c2b5]">Results table</p>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-[#9aa3b8]">Results table</p>
                     <div className="overflow-x-auto rounded bg-[#2b2b2b]">
                       <table className="w-full text-left text-xs">
-                        <thead className="border-b border-white/10 text-[#c9c2b5]">
+                        <thead className="border-b border-white/10 text-[#9aa3b8]">
                           <tr>
                             <th className="px-2.5 py-1.5">#</th>
                             <th className="px-2.5 py-1.5">Team</th>
@@ -274,11 +274,11 @@ export function Compete({ state, serverId, user, send }: Props) {
                         <tbody>
                           {results.map((r, i) => (
                             <tr key={r.name} className="border-b border-white/5 last:border-none">
-                              <td className="px-2.5 py-1.5 font-semibold text-[#ffe14d]">{r.isChampion ? "🏆 1" : i + 1}</td>
+                              <td className="px-2.5 py-1.5 font-semibold text-[#c6ff3d]">{r.isChampion ? "🏆 1" : i + 1}</td>
                               <td className="px-2.5 py-1.5 font-semibold text-white">{r.name}</td>
                               <td className="px-2.5 py-1.5 text-[#7be3a6]">{r.wins}</td>
                               <td className="px-2.5 py-1.5 text-red-300">{r.losses}</td>
-                              <td className="px-2.5 py-1.5 text-[#c9c2b5]">{r.members.join(", ")}</td>
+                              <td className="px-2.5 py-1.5 text-[#9aa3b8]">{r.members.join(", ")}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -295,7 +295,7 @@ export function Compete({ state, serverId, user, send }: Props) {
       {subTab === "leaderboard" && (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-[#c9c2b5]">Weekly rankings (last 7 days)</p>
+            <p className="text-xs text-[#9aa3b8]">Weekly rankings (last 7 days)</p>
             <div className="flex gap-1.5">
               {([
                 ["wins", "Wins"],
@@ -303,7 +303,7 @@ export function Compete({ state, serverId, user, send }: Props) {
                 ["challenges", "Challenges"],
               ] as const).map(([mode, label]) => (
                 <button key={mode} onClick={() => setBoardMode(mode)}
-                  className={`rounded px-3 py-1 text-xs font-medium ${boardMode === mode ? "bg-[#ffe14d] text-black" : "bg-[#2b2b2b] text-[#c9c2b5] hover:text-white"}`}>
+                  className={`rounded px-3 py-1 text-xs font-medium ${boardMode === mode ? "bg-[#c6ff3d] text-black" : "bg-[#2b2b2b] text-[#9aa3b8] hover:text-white"}`}>
                   {label}
                 </button>
               ))}
@@ -312,7 +312,7 @@ export function Compete({ state, serverId, user, send }: Props) {
 
           <div className="overflow-hidden rounded-md bg-[#2b2b2b]">
             <table className="w-full text-left text-sm">
-              <thead className="border-b border-white/10 text-xs text-[#c9c2b5]">
+              <thead className="border-b border-white/10 text-xs text-[#9aa3b8]">
                 <tr>
                   <th className="px-3 py-2">Rank</th>
                   <th className="px-3 py-2">Player</th>
@@ -322,12 +322,12 @@ export function Compete({ state, serverId, user, send }: Props) {
               </thead>
               <tbody>
                 {leaderboard.map((row, idx) => (
-                  <tr key={row.player} className={`border-b border-white/5 last:border-none ${row.player === user ? "bg-[#4c8c2b]/15" : ""}`}>
-                    <td className="px-3 py-2 font-semibold text-[#ffe14d]">
+                  <tr key={row.player} className={`border-b border-white/5 last:border-none ${row.player === user ? "bg-[#7c5cff]/15" : ""}`}>
+                    <td className="px-3 py-2 font-semibold text-[#c6ff3d]">
                       {idx === 0 ? "🥇 1" : idx === 1 ? "🥈 2" : idx === 2 ? "🥉 3" : idx + 1}
                     </td>
                     <td className="px-3 py-2 font-semibold text-white">{row.player}</td>
-                    <td className="px-3 py-2 text-xs text-[#c9c2b5]">
+                    <td className="px-3 py-2 text-xs text-[#9aa3b8]">
                       {row.badges.length ? row.badges.join(" · ") : "—"}
                     </td>
                     <td className="px-3 py-2 text-right font-semibold text-[#7be3a6]">{row.score}</td>
@@ -342,17 +342,17 @@ export function Compete({ state, serverId, user, send }: Props) {
       {subTab === "quests" && (
         <div className="space-y-4">
           <div className="rounded-md bg-[#2b2b2b] p-3">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#c9c2b5]">Your earned profile badges</p>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#9aa3b8]">Your earned profile badges</p>
             {myQuests.some((q) => q.done) ? (
               <div className="flex flex-wrap gap-2">
                 {myQuests.filter((q) => q.done).map((q) => (
-                  <span key={q.id} className="rounded-full bg-[#4c8c2b]/30 px-3 py-1 text-xs font-semibold text-white ring-1 ring-[#4c8c2b]">
+                  <span key={q.id} className="rounded-full bg-[#7c5cff]/30 px-3 py-1 text-xs font-semibold text-white ring-1 ring-[#7c5cff]">
                     {q.badge}
                   </span>
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-[#c9c2b5]">Complete quests below to unlock badges on your profile.</p>
+              <p className="text-xs text-[#9aa3b8]">Complete quests below to unlock badges on your profile.</p>
             )}
           </div>
 
@@ -360,13 +360,13 @@ export function Compete({ state, serverId, user, send }: Props) {
             {myQuests.map((q) => {
               const pct = Math.min(100, Math.round((q.progress / q.target) * 100));
               return (
-                <div key={q.id} className="space-y-1.5 rounded-md bg-[#4a4a4a] p-3">
+                <div key={q.id} className="space-y-1.5 rounded-md bg-[#1d2130] p-3">
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <p className="font-semibold text-white">{q.title}</p>
-                      <p className="text-xs text-[#ffe14d]">Reward: {q.badge}</p>
+                      <p className="text-xs text-[#c6ff3d]">Reward: {q.badge}</p>
                     </div>
-                    <span className={`rounded px-2 py-0.5 text-xs font-semibold ${q.done ? "bg-[#23a55a] text-white" : "bg-[#2b2b2b] text-[#c9c2b5]"}`}>
+                    <span className={`rounded px-2 py-0.5 text-xs font-semibold ${q.done ? "bg-[#23a55a] text-white" : "bg-[#2b2b2b] text-[#9aa3b8]"}`}>
                       {q.done ? "Completed ✓" : `${Math.min(q.progress, q.target)} / ${q.target}`}
                     </span>
                   </div>

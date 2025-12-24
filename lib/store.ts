@@ -1,9 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 
-export type Message = { id: string; channelId: string; author: string; text: string; at: number; edited?: boolean; reactions?: Record<string, string[]> };
+export type Message = { id: string; channelId: string; author: string; text: string; at: number; edited?: boolean; pinned?: boolean; reactions?: Record<string, string[]> };
 export type Channel = { id: string; serverId: string; name: string };
-export type Server = { id: string; name: string; game?: string; mcServer?: string };
+export type Server = { id: string; name: string; game?: string; mcServer?: string; owner?: string; mods?: string[]; muted?: string[]; theme?: string };
 export type Stream = {
   id: string;
   serverId: string;
@@ -118,6 +118,8 @@ export type Guide = {
   at: number;
 };
 export type State = {
+  avatars?: Record<string, string>;
+  reports?: { messageId: string; by: string }[];
   servers: Server[];
   channels: Channel[];
   messages: Message[];

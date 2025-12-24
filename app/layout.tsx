@@ -1,8 +1,5 @@
 import type { Metadata } from "next";
-import { VT323 } from "next/font/google";
 import "./globals.css";
-
-const pixel = VT323({ weight: "400", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "BlockCord",
@@ -15,10 +12,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body
-        className={pixel.className}
-      >
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=VT323&display=swap" />
+        <script dangerouslySetInnerHTML={{ __html: "(function t(){var h=new Date().getHours();document.documentElement.dataset.time=h>=6&&h<18?'day':'night';setTimeout(t,60000)})()" }} />
+      </head>
+      <body>
         {children}
       </body>
     </html>
