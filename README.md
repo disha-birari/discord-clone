@@ -1,20 +1,29 @@
 # BlockCord (Discord Clone)
 
-A Discord-style gamer chat web application built with Next.js 16, React 19, Tailwind CSS, and Radix UI.
+A Discord-inspired gamer chat and community web application built with Next.js 16, React 19, Tailwind CSS, and Radix UI.
+
+## Screenshot
+
+![BlockCord Chat](public/screenshots/blockcord-chat.png)
 
 ## Features
 
-- **Discord-style dark layout:** Server bar, channel list, chat view, and collapsible member list on wider screens.
-- **Servers & channels:** Create communities (`+` with a name and game) and create or delete text channels.
-- **Messaging:** Send, edit (`Enter` to save, `Esc` to cancel), and delete messages with grouped messages, avatars, emoji reactions, and message search.
-- **Presence & levels:** Online/offline member list and user levels that increase as you send messages.
-- **Gamer features:**
-  - **Finding people to play with:** Smart party finder (filter by game, rank, language, region, mic/no mic), scheduled sessions with RSVPs, reminders, and local time zone display, plus post-match positive teammate ratings.
-  - **Competing:** Tournaments with team sign-ups, automatic single-elimination brackets, and results tables; weekly community leaderboards (wins, activity, challenges); and quests & profile badges.
-  - **Streaming & content:** Twitch/YouTube embeds with Live Now follower alerts (`/api/live`), watch parties with side-by-side chat, polls, and fun-point predictions (no cash value), plus a Clips wall with Clip of the Week voting.
-  - **Game tools:** Gamer profiles (favourite games, ranks, setup, Steam account link), live Minecraft server status & player count (`/api/mc-status`), and pinned community guides (builds, maps, strategies).
-  - **Dice:** Roll dice in chat with `/roll`.
-- **Local persistence:** Data is stored in `data.json` in the project root (delete `data.json` to reset).
+- **Chat & Channels:** Create communities and text channels with live updates (`/api/events`), grouped messages, avatars, emoji reactions, message search, replies, `@mentions` with autocomplete, and image uploads (`/api/upload`).
+- **Channel Mini-Games:** Play **Tic-Tac-Toe** and **Trivia** directly inside any text channel.
+- **Direct Messages & Friends:** Send, accept, or decline friend requests and chat privately 1-on-1.
+- **Finding People to Play With:**
+  - **Smart Party Finder:** Filter open parties by game, rank, language, region, and mic/no mic.
+  - **Scheduled Sessions:** Plan sessions with RSVPs (`Going`, `Maybe`, `Can't go`), reminders, and times shown in each player's local time zone.
+  - **Teammate Ratings:** Award positive tags (`Good teammate`, `Great caller`, `Chill vibes`, `Clutch player`, `Helpful`) after a match.
+  - **Game Night Polls:** Vote on both what to play and when.
+- **Competing & Progression:**
+  - **Tournaments:** Team sign-ups, automatic single-elimination brackets, and live results tables.
+  - **Weekly Leaderboards:** Rankings for wins, activity, and challenges.
+  - **Quests, Loot Chests & Pixel Pet:** Complete quests to unlock name colours and badges, and level up a Pixel Pet companion.
+- **Streaming & Content:**
+  - **Watch Party:** Twitch and YouTube embeds with side-by-side chat, polls, and fun-point predictions (no cash value), plus Live Now follower alerts (`/api/live`).
+  - **Clips Wall & Screenshot Gallery:** Post highlight clips with Clip of the Week voting, and browse all shared community images in one gallery.
+- **Game Tools & Admin:** Gamer profiles, live Minecraft server status (`/api/mc-status`), pinned community guides, invite links (`?join=<serverId>`), and a compact **Tools** panel.
 
 ## Requirements
 
@@ -31,20 +40,15 @@ A Discord-style gamer chat web application built with Next.js 16, React 19, Tail
    ```bash
    npm run dev
    ```
-3. Open [http://localhost:3000](http://localhost:3000), enter a display name, and press `Enter`.
+3. Open [http://localhost:3000](http://localhost:3000), create an account (`New player`), and start chatting.
 
-No `.env` file or external database setup is required.
-
-## Production Build
+## Production Build & Deployment
 
 ```bash
 npm run build
 npm start
 ```
 
-## Notes & Limitations
-
-- **Authentication:** Uses display-name sign-in without passwords or accounts; not intended for public internet deployment as-is.
-- **Sync:** Polls for new messages every 1.5 seconds rather than using WebSockets.
-- **Storage:** Persists data locally to `data.json`, which is ephemeral on serverless platforms such as Vercel (use a database before deploying there).
-- **Not included:** Voice/video calls, direct messages, roles, invites, and file uploads.
+Data (`data.json`, `users.json`, `.secret`, and `uploads/`) is stored on disk using `DATA_DIR` (defaults to the project root). To deploy online with persistent storage (e.g., Railway, Render, Fly.io, or a VPS):
+- Attach a persistent volume (for example at `/data`) and set `DATA_DIR=/data`.
+- Optional environment variables: `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, `YOUTUBE_API_KEY`, and `ANTHROPIC_API_KEY`.
