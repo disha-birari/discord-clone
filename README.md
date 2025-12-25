@@ -1,6 +1,6 @@
-# BlockCord (Discord Clone)
+# BlockCord — Gamer's Discord
 
-A Discord-inspired gamer chat and community web application built with Next.js 16, React 19, Tailwind CSS, and Radix UI.
+> **A gamer's Discord** built with Next.js 16, React 19, Tailwind CSS, and Radix UI — featuring smart party finder, scheduled sessions, tournaments, watch parties, clips, DMs, channel mini-games, loot chests, and a pixel pet companion.
 
 ## Screenshot
 
