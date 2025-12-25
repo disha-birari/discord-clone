@@ -4,7 +4,7 @@ A Discord-inspired gamer chat and community web application built with Next.js 1
 
 ## Screenshot
 
-![BlockCord Chat](public/screenshots/blockcord-chat.png)
+![BlockCord Chat](public/screenshots/blockcord-chat.jpg)
 
 ## Features
 
